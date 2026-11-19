@@ -1,5 +1,5 @@
 "use client"
-import { MapContainer, TileLayer, Circle, LayerGroup, FeatureGroup, Rectangle, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, Circle, LayerGroup, FeatureGroup, Popup } from 'react-leaflet'
 import { LatLngTuple } from 'leaflet';
 import "leaflet/dist/leaflet.css"
 

@@ -8,15 +8,21 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { editLand } from "./action"
 import { Loader2, UploadCloud, CheckCircle2 } from "lucide-react"
-import Image from "next/image"
 
 export default function EditLandForm({
   land,
   mandors,
   onSuccess
 }: {
-  land: any
-  mandors: any[]
+  land: {
+    id: string
+    landName: string
+    areaSize: number
+    locationAddress: string | null
+    mandorId: string
+    image: string | null
+  }
+  mandors: Array<{ id: string; fullName: string }>
   onSuccess?: () => void
 }) {
   const [isLoading, setIsLoading] = useState(false)
@@ -25,11 +31,16 @@ export default function EditLandForm({
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [formData, setFormData] = useState({
-    landName: land?.landName ?? "",
-    areaSize: land?.areaSize ?? "",
-    locationAddress: land?.locationAddress ?? "",
-    mandorId: land?.mandorId ?? ""
+  const [formData, setFormData] = useState<{
+    landName: string
+    areaSize: string | number
+    locationAddress: string
+    mandorId: string
+  }>({
+    landName: land.landName,
+    areaSize: land.areaSize,
+    locationAddress: land.locationAddress ?? "",
+    mandorId: land.mandorId,
   })
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -78,8 +89,8 @@ export default function EditLandForm({
 
       setSaved(true)
       if (onSuccess) onSuccess()
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan.")
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan.")
     } finally {
       setIsLoading(false)
     }
@@ -137,7 +148,7 @@ export default function EditLandForm({
           <Label htmlFor="mandorId">Mandor</Label>
           <Select
             value={formData.mandorId}
-            onValueChange={(val) => setFormData({ ...formData, mandorId: val })}
+            onValueChange={(val) => setFormData({ ...formData, mandorId: val ?? "" })}
           >
             <SelectTrigger>
               <SelectValue placeholder="Pilih Mandor">

@@ -8,17 +8,22 @@ import { toast } from "sonner"
 import { KeyRound } from "lucide-react"
 import { changePassword } from "./action"
 
-export function PasswordForm({ userId }: { userId: string }) {
-    const form = useForm({
+type PasswordValues = {
+    currentPassword: string
+    newPassword: string
+    confirmPassword: string
+}
+
+export function PasswordForm() {
+    const form = useForm<PasswordValues>({
         defaultValues: {
-            id: userId,
             currentPassword: "",
             newPassword: "",
             confirmPassword: "",
         },
     })
 
-    const onSubmit = async (values: any) => {
+    const onSubmit = async (values: PasswordValues) => {
         if (values.newPassword !== values.confirmPassword) {
             form.setError("confirmPassword", { type: "manual", message: "Password baru tidak cocok." })
             return
@@ -59,12 +64,12 @@ export function PasswordForm({ userId }: { userId: string }) {
                         control={form.control}
                         rules={{ 
                             required: "Password baru wajib diisi",
-                            minLength: { value: 6, message: "Password minimal 6 karakter" }
+                            minLength: { value: 8, message: "Password minimal 8 karakter" }
                         }}
                         render={({ field, fieldState }) => (
                             <Field>
                                 <FieldLabel>Password Baru</FieldLabel>
-                                <Input {...field} type="password" placeholder="Minimal 6 karakter" />
+                                <Input {...field} type="password" placeholder="Minimal 8 karakter" />
                                 {fieldState.error && (
                                     <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
                                 )}

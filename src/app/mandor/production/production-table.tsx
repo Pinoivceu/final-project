@@ -78,6 +78,7 @@ export type HarvestRow = {
     harvestDate: Date
     variety: string | null
     notes: string | null
+    landId: string
     createdAt: Date
 }
 

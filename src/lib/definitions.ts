@@ -1,7 +1,7 @@
 export type SessionPayload = {
-  userId: string | number; 
-  role: string; 
-  expiresAt: Date;
+  userId: string;
+  role: "owner" | "mandor";
+  expiresAt: number;
 };
 
 export const formatAreaDisplay = (areaInM2: number): string => {

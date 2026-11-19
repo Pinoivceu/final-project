@@ -48,13 +48,13 @@ export default async function MandorProductionPage() {
 
 
             {/* Line Chart */}
-            <ProductionLineChart data={harvests as any} />
+            <ProductionLineChart data={harvests} />
 
             {/* Table */}
             <div className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold text-foreground">Riwayat Panen</h2>
                 {land ? (
-                    <ProductionTable data={harvests as any} landId={land.id} />
+                    <ProductionTable data={harvests} landId={land.id} />
                 ) : (
                     <p className="text-sm text-muted-foreground">Tidak ada lahan untuk ditampilkan.</p>
                 )}

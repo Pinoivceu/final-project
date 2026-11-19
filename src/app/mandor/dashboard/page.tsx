@@ -59,7 +59,6 @@ export default async function MandorDashboard() {
     const totalHarvest = (land?.harvests ?? []).reduce((sum, h) => sum + h.totalWeight, 0)
 
     const pendingCount = tasks.filter(t => t.status === "pending").length
-    const inProgressCount = tasks.filter(t => t.status === "in_progress").length
     const onApprovalCount = tasks.filter(t => t.status === "on_approval").length
 
     const summaryStats = [
@@ -146,7 +145,7 @@ export default async function MandorDashboard() {
                     <CalendarClock className="size-5 text-muted-foreground" />
                     <h2 className="text-lg font-semibold text-foreground">Tugas Mendesak</h2>
                 </div>
-                <DashboardTasks tasks={tasks as any} />
+                <DashboardTasks tasks={tasks} />
             </div>
 
         </div>

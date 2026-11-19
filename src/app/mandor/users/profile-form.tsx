@@ -6,11 +6,23 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { toast } from "sonner"
-import { Save, Upload, User, UserCircle } from "lucide-react"
+import { Save, Upload, UserCircle } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { updateProfile } from "./action"
+import type { profileSchema } from "@/lib/validation/records"
+import type * as z from "zod"
 
-export function ProfileForm({ user }: { user: any }) {
+type ProfileInput = z.infer<typeof profileSchema>
+
+export function ProfileForm({ user }: {
+    user: {
+        id: string
+        fullName: string
+        username: string
+        phoneNumber: string | null
+        image: string | null
+    }
+}) {
     const [file, setFile] = useState<File | null>(null)
     const [preview, setPreview] = useState<string | null>(user.image || null)
     const [isUploading, setIsUploading] = useState(false)
@@ -36,7 +48,7 @@ export function ProfileForm({ user }: { user: any }) {
         }
     }
 
-    const onSubmit = async (values: any) => {
+    const onSubmit = async (values: ProfileInput) => {
         setIsUploading(true)
         
         const updatePromise = async () => {

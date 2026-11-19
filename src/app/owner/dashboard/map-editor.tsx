@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { MapContainer, TileLayer, FeatureGroup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "@geoman-io/leaflet-geoman-free"
@@ -8,13 +8,14 @@ import "leaflet/dist/leaflet.css"
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import * as turf from "@turf/turf"
 
+type PolygonGeoJson = ReturnType<L.Polygon["toGeoJSON"]>
 
 // Komponen internal untuk menangkap instance peta
-function GeomanControls({ onSave }: { onSave: (geojson: any, area: number) => void }) {
+function GeomanControls({ onSave }: { onSave: (geojson: PolygonGeoJson | null, area: number) => void }) {
   const map = useMap();
 
   // Fungsi pembantu agar logika perhitungan luas tidak ditulis berulang kali
-  const handleGeometryChange = (layer: L.Polygon) => {
+  const handleGeometryChange = useCallback((layer: L.Polygon) => {
     const geojson = layer.toGeoJSON();
 
     // MENGHITUNG LUAS (dalam meter persegi)
@@ -23,7 +24,7 @@ function GeomanControls({ onSave }: { onSave: (geojson: any, area: number) => vo
 
     // Kirim data GeoJSON dan Luas ke parent (Dua Argumen)
     onSave(geojson, areaInMeters);
-  };
+  }, [onSave]);
 
   useEffect(() => {
     if (!map) return;
@@ -57,12 +58,12 @@ function GeomanControls({ onSave }: { onSave: (geojson: any, area: number) => vo
       map.pm.removeControls();
       map.off("pm:create"); // Bersihkan event listener
     };
-  }, [map, onSave]);
+  }, [map, handleGeometryChange, onSave]);
 
   return null;
 }
 
-export default function MapEditor({ onSave }: { onSave: (geojson: any, area: number) => void }) {
+export default function MapEditor({ onSave }: { onSave: (geojson: PolygonGeoJson | null, area: number) => void }) {
   return (
     <div className="h-100 w-full rounded-md border overflow-hidden">
       <MapContainer

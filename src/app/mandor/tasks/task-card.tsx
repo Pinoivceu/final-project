@@ -24,7 +24,7 @@ import {
     Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
-import { startTask, submitTask, deleteCompletedTask } from "./action"
+import { startTask, deleteCompletedTask } from "./action"
 
 // ─── Shared Types & Helpers ───────────────────────────────────────────────────
 

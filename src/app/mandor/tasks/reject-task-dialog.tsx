@@ -47,9 +47,9 @@ export function RejectTaskDialog({
                 onOpenChange(false)
                 if (onSuccess) onSuccess()
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("REJECT_TASK_BY_MANDOR_ERROR:", error)
-            toast.error(error.message || "Gagal menolak tugas.", { id: toastId })
+            toast.error(error instanceof Error ? error.message : "Gagal menolak tugas.", { id: toastId })
         } finally {
             setIsSubmitting(false)
         }

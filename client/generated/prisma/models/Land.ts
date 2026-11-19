@@ -223,7 +223,7 @@ export type LandGroupByOutputType = {
   _max: LandMaxAggregateOutputType | null
 }
 
-type GetLandGroupByPayload<T extends LandGroupByArgs> = Prisma.PrismaPromise<
+export type GetLandGroupByPayload<T extends LandGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<LandGroupByOutputType, T['by']> &
       {

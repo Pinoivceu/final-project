@@ -206,7 +206,7 @@ export type HarvestGroupByOutputType = {
   _max: HarvestMaxAggregateOutputType | null
 }
 
-type GetHarvestGroupByPayload<T extends HarvestGroupByArgs> = Prisma.PrismaPromise<
+export type GetHarvestGroupByPayload<T extends HarvestGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<HarvestGroupByOutputType, T['by']> &
       {

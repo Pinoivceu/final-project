@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
     Play,
     SendHorizontal,
@@ -48,13 +47,6 @@ function urgencyConfig(daysLeft: number | null, status: string) {
         border: "border-orange-200 dark:border-orange-800",
         countdownColor: "text-orange-600 dark:text-orange-400",
     }
-}
-
-function countdownLabel(daysLeft: number | null): string {
-    if (daysLeft === null) return "Tanpa tenggat"
-    if (daysLeft < 0) return `${Math.abs(daysLeft)} hari terlambat`
-    if (daysLeft === 0) return "Tenggat hari ini!"
-    return `${daysLeft} hari lagi`
 }
 
 function PriorityTaskCard({

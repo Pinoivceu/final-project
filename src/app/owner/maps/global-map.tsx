@@ -8,31 +8,60 @@ import { Layers, Sprout, Activity, Map as MapIcon } from 'lucide-react'
 import { formatAreaDisplay } from "@/lib/definitions"
 
 // Fix standard Leaflet icon issues in Next.js
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as L.Icon.Default & { _getIconUrl?: string })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-const parseCoordinates = (land: GlobalMapLand) => {
-  // If it's a GeoJSON Polygon
-  if (land.coordinates?.geometry?.coordinates?.[0]) {
-    return land.coordinates.geometry.coordinates[0].map((c: number[]) => [c[1], c[0]] as [number, number]);
-  }
-  // If it's an array of {lat, lng}
-  if (Array.isArray(land.coordinates)) {
-    const validCoords = land.coordinates.filter(c => c.lat !== undefined && c.lng !== undefined);
-    if (validCoords.length > 0) {
-      return validCoords.map(c => [c.lat, c.lng] as [number, number]);
-    }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-    // If it's an array of [lng, lat]
-    if (land.coordinates.length > 0 && Array.isArray(land.coordinates[0])) {
-      return land.coordinates.map(c => [c[1], c[0]] as [number, number]);
-    }
+const parseCoordinates = (land: GlobalMapLand): [number, number][] => {
+  const coordinates = land.coordinates;
+
+  if (
+    isRecord(coordinates) &&
+    isRecord(coordinates.geometry) &&
+    Array.isArray(coordinates.geometry.coordinates) &&
+    Array.isArray(coordinates.geometry.coordinates[0])
+  ) {
+    return coordinates.geometry.coordinates[0].flatMap((point) => {
+      if (
+        Array.isArray(point) &&
+        typeof point[0] === "number" &&
+        typeof point[1] === "number"
+      ) {
+        return [[point[1], point[0]]]
+      }
+      return []
+    })
   }
-  return [];
+
+  if (Array.isArray(coordinates)) {
+    const points = coordinates.flatMap((point) => {
+      if (
+        isRecord(point) &&
+        typeof point.lat === "number" &&
+        typeof point.lng === "number"
+      ) {
+        return [[point.lat, point.lng]]
+      }
+      if (
+        Array.isArray(point) &&
+        typeof point[0] === "number" &&
+        typeof point[1] === "number"
+      ) {
+        return [[point[1], point[0]]]
+      }
+      return []
+    })
+    return points as [number, number][]
+  }
+
+  return []
 };
 
 // Component to auto-fit map bounds to a specific land or all lands

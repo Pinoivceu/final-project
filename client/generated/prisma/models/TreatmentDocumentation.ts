@@ -218,7 +218,7 @@ export type TreatmentDocumentationGroupByOutputType = {
   _max: TreatmentDocumentationMaxAggregateOutputType | null
 }
 
-type GetTreatmentDocumentationGroupByPayload<T extends TreatmentDocumentationGroupByArgs> = Prisma.PrismaPromise<
+export type GetTreatmentDocumentationGroupByPayload<T extends TreatmentDocumentationGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<TreatmentDocumentationGroupByOutputType, T['by']> &
       {

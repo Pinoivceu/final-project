@@ -1,13 +1,5 @@
 "use client"
 import Link from "next/link";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
 import { toggleLandStatus } from "./action";
 import {
     DropdownMenu,
@@ -24,11 +16,11 @@ import React from "react";
 import { toast } from "sonner"
 
 export interface FieldsCardProps {
-    id: any
-    name: any;
-    foreman: any;
-    area: any;
-    image: any;
+    id: string
+    name: string;
+    foreman: string;
+    area: string;
+    image: string;
     isActive: boolean;
 }
 
@@ -40,7 +32,7 @@ export default function FieldsCard({
     image,
     isActive,
 }: FieldsCardProps) {
-    const handleToggleStatus = (id: any, currentStatus: boolean) => {
+    const handleToggleStatus = (id: string, currentStatus: boolean) => {
         const newStatus = !currentStatus;
         const actionWord = newStatus ? "mengaktifkan" : "menonaktifkan";
         

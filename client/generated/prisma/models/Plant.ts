@@ -209,7 +209,7 @@ export type PlantGroupByOutputType = {
   _max: PlantMaxAggregateOutputType | null
 }
 
-type GetPlantGroupByPayload<T extends PlantGroupByArgs> = Prisma.PrismaPromise<
+export type GetPlantGroupByPayload<T extends PlantGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<PlantGroupByOutputType, T['by']> &
       {

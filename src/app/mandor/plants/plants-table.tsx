@@ -68,15 +68,9 @@ import {
 import { toast } from "sonner"
 import { deletePlant, togglePlantStatus } from "./action"
 import { EditPlantForm } from "./plant-form"
+import type { PlantRow as SharedPlantRow } from "@/lib/types"
 
-export type PlantRow = {
-    id: number
-    variety: string
-    status: string
-    plantedAt: Date | null
-    locationCoordinate: any
-    landId: string
-}
+export type PlantRow = SharedPlantRow
 
 function ActionsCell({ plant }: { plant: PlantRow }) {
     const [deleteOpen, setDeleteOpen] = useState(false)
@@ -349,7 +343,10 @@ export function PlantsTable({ data, landId }: { data: PlantRow[]; landId: string
 
 // Inline AddPlantForm to avoid circular import issue
 function AddPlantFormInline({ landId, onSuccess }: { landId: string; onSuccess?: () => void }) {
-    const [Form, setForm] = React.useState<any>(null)
+    const [Form, setForm] = React.useState<React.ComponentType<{
+        landId: string
+        onSuccess?: () => void
+    }> | null>(null)
     React.useEffect(() => {
         import("./plant-form").then((m) => setForm(() => m.AddPlantForm))
     }, [])

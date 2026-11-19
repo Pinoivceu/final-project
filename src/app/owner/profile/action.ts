@@ -1,32 +1,34 @@
 "use server"
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
-import { decrypt } from "@/lib/session"
+import { requireOwner } from "@/lib/authz"
+import { profileSchema } from "@/lib/validation/records"
 
-export async function updateProfile(values: any) {
+export async function updateProfile(values: unknown) {
+    const user = await requireOwner()
+    const parsed = profileSchema.safeParse(values)
+    if (!parsed.success) {
+        throw new Error(parsed.error.issues[0]?.message || "Data profil tidak valid.")
+    }
+
     try {
-        const cookieStore = await cookies()
-        const sessionToken = cookieStore.get("session")?.value
-        const payload = await decrypt(sessionToken)
-        
-        if (!payload?.userId) {
-            throw new Error("Sesi tidak valid.")
-        }
+        const { fullName, phoneNumber, image } = parsed.data
 
-        const { fullName, phoneNumber, image } = values
-
-        const updateData: any = {
+        const updateData: {
+            fullName: string
+            phoneNumber: string | null
+            image?: string
+        } = {
             fullName,
-            phoneNumber,
+            phoneNumber: phoneNumber || null,
         }
 
         if (image !== undefined) {
-            updateData.image = image || "/avatar-placeholder.png"
+            updateData.image = image || "/default-avatar.png"
         }
 
         await prisma.user.update({
-            where: { id: payload.userId as string },
+            where: { id: user.id },
             data: updateData
         })
 
@@ -34,8 +36,8 @@ export async function updateProfile(values: any) {
         revalidatePath("/owner/dashboard")
         revalidatePath("/owner/maps")
         return { success: true }
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("UPDATE_PROFILE_ERROR:", error)
-        return { success: false, error: error.message || "Gagal memperbarui profil." }
+        return { success: false, error: "Gagal memperbarui profil." }
     }
 }

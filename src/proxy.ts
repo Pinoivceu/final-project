@@ -5,13 +5,13 @@ import { jwtVerify } from 'jose'
 // Inline the decrypt logic here because session.ts imports 'server-only'
 // which is incompatible with the Edge Runtime that middleware runs in.
 const secretKey = process.env.SESSION_SECRET
-const encodedKey = secretKey
+const encodedKey = secretKey && secretKey.length >= 32
   ? new TextEncoder().encode(secretKey)
   : null
 
 async function decryptSession(session: string) {
   if (!encodedKey) {
-    console.error('[proxy] SESSION_SECRET is not set — cannot verify session')
+    console.error('[proxy] SESSION_SECRET is missing or shorter than 32 characters')
     return null
   }
   try {
@@ -90,5 +90,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|.*\\.png$).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
 }

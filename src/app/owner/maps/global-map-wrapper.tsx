@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 export interface GlobalMapLand {
   id: string;
   name: string;
-  coordinates: any;
+  coordinates: unknown;
   areaSize: number;
   plantCount: number;
   density: number; 

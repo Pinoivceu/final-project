@@ -9,11 +9,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { MapPin, Sprout, Save } from "lucide-react"
 import { createPlant, updatePlant } from "./action"
+import type { PlantRow } from "@/lib/types"
+
+type PlantFormValues = {
+    id?: number
+    variety: string
+    lat: string
+    lng: string
+    plantedAt: string
+    status?: "active" | "inactive"
+    landId?: string
+}
 
 // ─── Add Plant Form ───────────────────────────────────────────────────────────
 
 export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?: () => void }) {
-    const form = useForm({
+    const form = useForm<PlantFormValues>({
         defaultValues: {
             variety: "",
             lat: "",
@@ -23,7 +34,7 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
         },
     })
 
-    const onSubmit = async (values: any) => {
+    const onSubmit = async (values: PlantFormValues) => {
         toast.promise(createPlant(values), {
             loading: "Menanam tanaman baru...",
             success: () => {
@@ -122,10 +133,10 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
 
 // ─── Edit Plant Form ──────────────────────────────────────────────────────────
 
-export function EditPlantForm({ plant, onSuccess }: { plant: any; onSuccess?: () => void }) {
+export function EditPlantForm({ plant, onSuccess }: { plant: PlantRow; onSuccess?: () => void }) {
     const loc = plant.locationCoordinate as { lat?: number; lng?: number } | null
 
-    const form = useForm({
+    const form = useForm<PlantFormValues>({
         defaultValues: {
             id: plant.id,
             variety: plant.variety ?? "",
@@ -134,11 +145,11 @@ export function EditPlantForm({ plant, onSuccess }: { plant: any; onSuccess?: ()
             plantedAt: plant.plantedAt
                 ? new Date(plant.plantedAt).toISOString().split("T")[0]
                 : "",
-            status: plant.status ?? "active",
+            status: plant.status === "inactive" ? "inactive" : "active",
         },
     })
 
-    const onSubmit = async (values: any) => {
+    const onSubmit = async (values: PlantFormValues) => {
         toast.promise(updatePlant(values), {
             loading: "Menyimpan perubahan...",
             success: () => {

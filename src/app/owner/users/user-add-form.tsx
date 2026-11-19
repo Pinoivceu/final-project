@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import { useForm, Controller } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
 import { createUser } from "./action"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,27 +11,32 @@ import { DialogClose } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { toast } from "sonner"
+import { userCreateSchema } from "@/lib/validation/records"
 
 
 export function UserAddForm() {
-  const form = useForm({
+  const form = useForm<z.infer<typeof userCreateSchema>>({
+    resolver: zodResolver(userCreateSchema),
     defaultValues: {
       fullName: "",
       username: "",
       role: "mandor",
       phoneNumber: "",
+      initialPassword: "",
     },
   })
 
-  const onSubmit = async (values: any) => {
-      toast.promise(createUser(values), {
+  const onSubmit = async (values: z.infer<typeof userCreateSchema>) => {
+      const save = async () => {
+        const result = await createUser(values)
+        if (!result.success) throw new Error(result.error)
+        return result
+      }
+
+      toast.promise(save(), {
         loading: "Menyimpan user...",
-        success: (data) => {
-          return "User berhasil disimpan!";
-        },
-        error: (err) => {
-          return 'Gagal menyimpan user'
-        },
+        success: "User berhasil disimpan!",
+        error: (err) => err.message,
         position: "top-right"
       })
   }
@@ -105,6 +112,27 @@ export function UserAddForm() {
                 placeholder="0812..."
                 autoComplete="off"
               />
+            </Field>
+          )}
+        />
+
+        {/* Initial password */}
+        <Controller
+          name="initialPassword"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field>
+              <FieldLabel htmlFor="initialPassword">Password Awal</FieldLabel>
+              <Input
+                {...field}
+                id="initialPassword"
+                type="password"
+                placeholder="Minimal 8 karakter"
+                autoComplete="new-password"
+              />
+              {fieldState.error && (
+                <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
+              )}
             </Field>
           )}
         />

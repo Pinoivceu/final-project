@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import type { PlantRow } from "@/lib/types"
 
 const MapDensity = dynamic(
     () => import("@/app/owner/dashboard/lands/[slug]/map-plant-density"),
@@ -14,7 +15,7 @@ const MapDensity = dynamic(
     }
 )
 
-export function PlantMap({ plants, land }: { plants: any[]; land: any }) {
+export function PlantMap({ plants, land }: { plants: PlantRow[]; land: { coordinates: unknown } | null }) {
     return (
         <div className="w-full rounded-xl overflow-hidden border">
             <MapDensity plants={plants} land={land} />

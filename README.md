@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AgriManage
 
-## Getting Started
+AgriManage is a production-oriented coffee plantation management platform for owners and field supervisors (mandor). It combines land maps, plant records, harvest production, treatment logs, and a task approval workflow in one role-based dashboard.
 
-First, run the development server:
+## Features
+
+- Owner dashboard with production, growth, land, and productivity summaries
+- Interactive land, plant-density, and global maps
+- Plant, harvest, task, treatment-log, and user management
+- Mandor workspace scoped to assigned land and tasks
+- Task start, evidence submission, owner approval, and rejection
+- Profile and password management
+- Authenticated Vercel Blob image uploads
+
+## Stack
+
+Next.js 16, React 19, TypeScript, Zod, PostgreSQL, Prisma, Argon2, Tailwind CSS, TanStack Table, Leaflet, Turf.js, Recharts, and Sonner.
+
+## Local setup
 
 ```bash
+cp .env.example .env
+npm ci
+npx prisma migrate deploy
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Required environment variables:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+DATABASE_URL=postgresql://...
+SESSION_SECRET=<at least 32 random characters>
+BLOB_READ_WRITE_TOKEN=<Vercel Blob token>
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Generate a session secret with `openssl rand -base64 48`.
 
-## Learn More
+## Demo data
 
-To learn more about Next.js, take a look at the following resources:
+The demo seed is destructive and refuses to run in production unless explicitly acknowledged.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+DEMO_PASSWORD='choose-a-demo-password' npm run db:seed:demo
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Demo usernames include `owner_budi`, `mandor_ahmad`, `mandor_siti`, and `mandor_dede`. Use the password supplied through `DEMO_PASSWORD`.
 
-## Deploy on Vercel
+## Verification
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run check
+npm audit --omit=dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run check` runs lint, TypeScript, authorization/validation tests, and a production build.
+
+## Security model
+
+- Proxy routes provide optimistic redirects only.
+- Server layouts verify the active database user.
+- Every mutation verifies role and ownership.
+- Profile IDs come from the session, never the request body.
+- User selects never expose password hashes to client components.
+- Uploads require authentication, have a 2 MB limit, validate image signatures, and use a fixed category allowlist.
+- Login and upload throttling are enabled.
+
+## Deployment
+
+1. Provision PostgreSQL and Vercel Blob.
+2. Configure encrypted environment variables.
+3. Run `npm run db:migrate:deploy`.
+4. Seed only a dedicated demo database.
+5. Verify `/api/health` returns `{ "status": "ok" }`.
+
+## Known limitations
+
+- Multiple farms are not fully isolated tenants yet.
+- Upload throttling is per server instance until a shared limiter is added.
+- Treatment records are read-only in the current UI.
+- Screenshots and a live demo URL still need to be added.

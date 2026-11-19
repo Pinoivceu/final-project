@@ -1,14 +1,28 @@
 "use server"
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
+import { requireOwner } from "@/lib/authz"
+import {
+    harvestCreateSchema,
+    harvestIdSchema,
+    idLikeSchema,
+    landUpdateSchema,
+    plantCreateSchema,
+    plantIdSchema,
+    rejectReasonSchema,
+    taskCreateSchema,
+    taskIdSchema,
+    taskUpdateSchema,
+} from "@/lib/validation/records"
 
-export async function getTask(landId: any) {
-
-
+export async function getTask(landId: unknown) {
+    await requireOwner()
+    const parsedLandId = idLikeSchema.safeParse(landId)
+    if (!parsedLandId.success) return { success: false, tasks: [], error: "ID lahan tidak valid." }
     try {
         const tasks = await prisma.task.findMany({
             where: {
-                landId: String(landId) // Pastikan mencari berdasarkan kolom landId
+                landId: parsedLandId.data
             },
             include: {
                 mandor: {
@@ -23,18 +37,23 @@ export async function getTask(landId: any) {
 
         return { success: true, tasks }
     } catch (error) {
-        return { success: false, error }
+        console.error("GET_TASK_ERROR", error)
+        return { success: false, tasks: [], error: "Gagal memuat tugas." }
     }
 }
 
-export async function createTask(values: any) {
-    try {
-        const { title, description, activityType, landId, dueDate } = values
-
-        // 1. Validasi Input Dasar
-        if (!title || !landId || !activityType) {
-            throw new Error("Data tidak lengkap. Judul, Lahan, dan Tipe Aktivitas wajib diisi.")
+export async function createTask(values: unknown) {
+    await requireOwner()
+    const parsed = taskCreateSchema.safeParse(values)
+    if (!parsed.success) {
+        return {
+            success: false,
+            error: parsed.error.issues[0]?.message || "Data tugas tidak valid.",
         }
+    }
+
+    try {
+        const { title, description, activityType, landId, dueDate } = parsed.data
 
         // 2. Ambil data Lahan untuk mendapatkan mandorId secara otomatis
         const land = await prisma.land.findUnique({
@@ -53,7 +72,7 @@ export async function createTask(values: any) {
                 description,
                 activityType,
                 status: "pending", // Status default saat tugas baru dibuat
-                dueDate: dueDate ? new Date(dueDate) : null,
+                dueDate: dueDate ?? null,
                 landId,
                 mandorId: land.mandorId, // Diambil dari data lahan
             },
@@ -66,27 +85,28 @@ export async function createTask(values: any) {
 
         return { success: true, data: newTask }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("CREATE_TASK_ERROR:", error)
         return {
             success: false,
-            error: error.message || "Gagal membuat tugas. Silakan coba lagi."
+            error: error instanceof Error ? error.message : "Gagal membuat tugas. Silakan coba lagi."
         }
     }
 }
-export async function createHarvest(values: any) {
+export async function createHarvest(values: unknown) {
+    await requireOwner()
+    const parsed = harvestCreateSchema.safeParse(values)
+    if (!parsed.success) {
+        throw new Error(parsed.error.issues[0]?.message || "Data panen tidak valid.")
+    }
+
     try {
-        const { totalWeight, landId, harvestDate, variety, notes } = values
-
-        if (!totalWeight || totalWeight <= 0) {
-            throw new Error("Berat panen tidak valid.")
-        }
-
+        const { totalWeight, landId, harvestDate, variety, notes } = parsed.data
 
         const newHarvest = await prisma.harvest.create({
             data: {
-                totalWeight: parseFloat(totalWeight),
-                harvestDate: harvestDate || new Date(),
+                totalWeight,
+                harvestDate: harvestDate ?? new Date(),
                 variety: variety || null,
                 notes: notes || "",
                 landId: landId,
@@ -99,21 +119,29 @@ export async function createHarvest(values: any) {
         revalidatePath("/owner/analytics")
         return { success: true, data: newHarvest }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("CREATE_HARVEST_ERROR:", error)
-        throw new Error(error.message || "Gagal menyimpan data panen.")
+        throw new Error("Gagal menyimpan data panen.")
     }
 }
 
 
-export async function createPlant(values: any) {
-    try {
-        const { variety, landId, locationCoordinate, activeBranches } = values
-
-        // 1. Validasi Input Dasar
-        if (!variety || !landId) {
-            throw new Error("Data tidak lengkap. Varietas dan Lahan wajib diisi.")
+export async function createPlant(values: unknown) {
+    await requireOwner()
+    const raw = values as { locationCoordinate?: unknown }
+    const parsed = plantCreateSchema.safeParse({
+        ...(values as Record<string, unknown>),
+        coordinate: raw.locationCoordinate,
+    })
+    if (!parsed.success) {
+        return {
+            success: false,
+            error: parsed.error.issues[0]?.message || "Data tanaman tidak valid.",
         }
+    }
+
+    try {
+        const { variety, landId, coordinate } = parsed.data
 
         // 2. Pastikan Lahan tersebut ada
         const land = await prisma.land.findUnique({
@@ -128,7 +156,7 @@ export async function createPlant(values: any) {
         const newPlant = await prisma.plant.create({
             data: {
                 variety,
-                locationCoordinate, // Ini akan tersimpan sebagai JSON di Postgres
+                locationCoordinate: coordinate,
                 status: "active",    // Status default
                 landId: landId,
             },
@@ -142,41 +170,43 @@ export async function createPlant(values: any) {
 
         return { success: true, data: newPlant }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("CREATE_PLANT_ERROR:", error)
         return {
             success: false,
-            error: error.message || "Gagal menambahkan tanaman baru."
+            error: error instanceof Error ? error.message : "Gagal menambahkan tanaman baru."
         }
     }
 }
 
-export async function getProduction(landId: any) {
-
-
+export async function getProduction(landId: unknown) {
+    await requireOwner()
+    const parsedLandId = idLikeSchema.safeParse(landId)
+    if (!parsedLandId.success) return { success: false, harvest: [] }
     try {
         const harvest = await prisma.harvest.findMany({
             where: {
-                landId: String(landId) // Pastikan mencari berdasarkan kolom landId
+                landId: parsedLandId.data
             },
         })
 
 
         return { success: true, harvest }
-    } catch (error) {
+    } catch {
         return { success: false, harvest: [] }
     }
 }
 
-export async function deletePlant(plantId: any) {
-
-
+export async function deletePlant(plantId: unknown) {
+    await requireOwner()
+    const parsedId = plantIdSchema.safeParse(plantId)
+    if (!parsedId.success) throw new Error("ID tanaman tidak valid.")
     try {
         const plant = await prisma.plant.findUnique({
-            where: { id: Number(plantId) },
+            where: { id: parsedId.data },
             select: { landId: true }
         })
-        await prisma.plant.delete({ where: { id: Number(plantId) }, })
+        await prisma.plant.delete({ where: { id: parsedId.data }, })
 
         if (plant?.landId) {
             revalidatePath(`/owner/dashboard/lands/${plant.landId}`)
@@ -186,17 +216,19 @@ export async function deletePlant(plantId: any) {
         revalidatePath("/owner/analytics")
 
         return { success: true }
-    } catch (error: any) {
-        throw new Error(error.message || "Gagal menghapus tanaman");
+    } catch (error: unknown) {
+        console.error("DELETE_PLANT_OWNER_ERROR", error)
+        throw new Error("Gagal menghapus tanaman");
     }
 }
 
-export async function updateplantStatus(plantId: any) {
-
-
+export async function updateplantStatus(plantId: unknown) {
+    await requireOwner()
+    const parsedId = plantIdSchema.safeParse(plantId)
+    if (!parsedId.success) return { success: false, error: "ID tanaman tidak valid." }
     try {
         const plant = await prisma.plant.findUnique({
-            where: { id: Number(plantId) },
+            where: { id: parsedId.data },
             select: { status: true, landId: true }
         })
         let newStatus = "";
@@ -207,7 +239,7 @@ export async function updateplantStatus(plantId: any) {
         }
 
         await prisma.plant.update({
-            where: { id: Number(plantId) },
+            where: { id: parsedId.data },
             data: { status: newStatus }
         })
         if (plant?.landId) {
@@ -217,20 +249,21 @@ export async function updateplantStatus(plantId: any) {
         revalidatePath("/owner/maps")
         revalidatePath("/owner/analytics")
         return { success: true, }
-    } catch (error) {
+    } catch {
         return { success: false, error: "Terjadi kesalahan" }
     }
 }
 
-export async function deleteProduction(productionId: any) {
-
-
+export async function deleteProduction(productionId: unknown) {
+    await requireOwner()
+    const parsedId = harvestIdSchema.safeParse(productionId)
+    if (!parsedId.success) throw new Error("ID panen tidak valid.")
     try {
         const harvest = await prisma.harvest.findUnique({
-            where: { id: productionId },
+            where: { id: parsedId.data },
             select: { landId: true }
         })
-        await prisma.harvest.delete({ where: { id: productionId }, })
+        await prisma.harvest.delete({ where: { id: parsedId.data }, })
 
         if (harvest?.landId) {
             revalidatePath(`/owner/dashboard/lands/${harvest.landId}`)
@@ -240,20 +273,22 @@ export async function deleteProduction(productionId: any) {
         revalidatePath("/owner/analytics")
 
         return { success: true }
-    } catch (error: any) {
-        throw new Error(error.message || "Gagal menghapus data panen");
+    } catch (error: unknown) {
+        console.error("DELETE_HARVEST_OWNER_ERROR", error)
+        throw new Error("Gagal menghapus data panen");
     }
 }
 
-export async function deleteTask(taskId: any) {
-
-
+export async function deleteTask(taskId: unknown) {
+    await requireOwner()
+    const parsedId = taskIdSchema.safeParse(taskId)
+    if (!parsedId.success) throw new Error("ID tugas tidak valid.")
     try {
         const task = await prisma.task.findUnique({
-            where: { id: Number(taskId) },
+            where: { id: parsedId.data },
             select: { landId: true }
         })
-        await prisma.task.delete({ where: { id: Number(taskId) }, })
+        await prisma.task.delete({ where: { id: parsedId.data }, })
 
         if (task?.landId) {
             revalidatePath(`/owner/dashboard/lands/${task.landId}`)
@@ -263,23 +298,28 @@ export async function deleteTask(taskId: any) {
         revalidatePath("/owner/analytics")
 
         return { success: true }
-    } catch (error: any) {
-        throw new Error(error.message || "Gagal menghapus tugas");
+    } catch (error: unknown) {
+        console.error("DELETE_TASK_OWNER_ERROR", error)
+        throw new Error("Gagal menghapus tugas");
     }
 }
 
-export async function updateTask(values: any) {
+export async function updateTask(values: unknown) {
+    await requireOwner()
+    const parsed = taskUpdateSchema.safeParse(values)
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data tugas tidak valid.")
+
     try {
-        const { id, title, description, activityType, dueDate, status } = values;
+        const { id, title, description, activityType, dueDate, status } = parsed.data;
 
         const updatedTask = await prisma.task.update({
-            where: { id: Number(id) }, // Pastikan dikonversi ke Number
+            where: { id },
             data: {
                 title,
                 description,
                 activityType,
                 status,
-                dueDate: dueDate ? new Date(dueDate) : null,
+                dueDate: dueDate ?? null,
             },
         });
 
@@ -290,15 +330,29 @@ export async function updateTask(values: any) {
         revalidatePath("/owner/maps")
         revalidatePath("/owner/analytics")
         return { success: true };
-    } catch (error: any) {
+    } catch (error: unknown) {
+        console.error("UPDATE_TASK_OWNER_ERROR", error)
         throw new Error("Gagal memperbarui tugas.");
     }
 }
 
-export async function approveTask(task: any) {
+export async function approveTask(task: unknown) {
+    await requireOwner()
+    const parsedId = taskIdSchema.safeParse((task as { id?: unknown })?.id)
+    if (!parsedId.success) throw new Error("ID tugas tidak valid.")
+
     try {
+        const existing = await prisma.task.findUnique({
+            where: { id: parsedId.data },
+            select: { status: true },
+        })
+        if (!existing) throw new Error("Tugas tidak ditemukan.")
+        if (existing.status !== "on_approval") {
+            throw new Error("Hanya tugas yang menunggu persetujuan yang bisa disetujui.")
+        }
+
         const updatedTask = await prisma.task.update({
-            where: { id: task.id },
+            where: { id: parsedId.data },
             data: {
                 status: "completed",
                 verifiedAt: new Date(), // Mencatat waktu verifikasi oleh owner
@@ -314,21 +368,34 @@ export async function approveTask(task: any) {
         revalidatePath("/owner/analytics")
         return { success: true }
     } catch (error) {
-        throw new Error("Gagal menyetujui tugas.")
+        console.error("APPROVE_TASK_OWNER_ERROR", error)
+        throw new Error(error instanceof Error ? error.message : "Gagal menyetujui tugas.")
     }
 }
 
-export async function rejectTask(taskId: number, reason: string) {
+export async function rejectTask(taskId: unknown, reason: unknown) {
+    await requireOwner()
+    const parsedId = taskIdSchema.safeParse(taskId)
+    const parsedReason = rejectReasonSchema.safeParse(reason)
+    if (!parsedId.success || !parsedReason.success) {
+        throw new Error("Data penolakan tidak valid.")
+    }
+
     try {
-        if (!reason || reason.trim() === "") {
-            throw new Error("Alasan penolakan wajib diisi.")
+        const existing = await prisma.task.findUnique({
+            where: { id: parsedId.data },
+            select: { status: true },
+        })
+        if (!existing) throw new Error("Tugas tidak ditemukan.")
+        if (existing.status !== "on_approval") {
+            throw new Error("Hanya tugas yang menunggu persetujuan yang bisa ditolak.")
         }
 
         const updatedTask = await prisma.task.update({
-            where: { id: taskId },
+            where: { id: parsedId.data },
             data: {
                 status: "pending",       // Status balik ke awal agar dikerjakan lagi
-                rejectionReason: reason, // Simpan alasan kenapa ditolak sebelumnya
+                rejectionReason: parsedReason.data,
                 completedAt: null,       // Hapus tanggal selesai sebelumnya
                 startedAt: null,         // Reset agar mandor harus menekan "Mulai" lagi
                 verifiedAt: null,        // Pastikan verifikasi kosong
@@ -343,23 +410,41 @@ export async function rejectTask(taskId: number, reason: string) {
         revalidatePath("/owner/maps")
         revalidatePath("/owner/analytics")
         return { success: true }
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("REJECT_TASK_ERROR:", error)
-        throw new Error(error.message || "Gagal menolak tugas.")
+        throw new Error(error instanceof Error ? error.message : "Gagal menolak tugas.")
     }
 }
 
-export async function editLand(values: any) {
-    try {
-        const { id, landName, areaSize, locationAddress, mandorId, image } = values;
+export async function editLand(values: unknown) {
+    await requireOwner()
+    const parsed = landUpdateSchema.safeParse(values)
+    if (!parsed.success) {
+        return {
+            success: false,
+            error: parsed.error.issues[0]?.message || "Data lahan tidak valid.",
+        }
+    }
 
-        if (!id || !landName || !areaSize || !mandorId) {
-            throw new Error("Data wajib tidak lengkap.");
+    try {
+        const { id, landName, areaSize, locationAddress, mandorId, image } = parsed.data;
+        const mandor = await prisma.user.findUnique({
+            where: { id: mandorId },
+            select: { role: true, status: true },
+        })
+        if (!mandor || mandor.role !== "mandor" || mandor.status !== "active") {
+            return { success: false, error: "Mandor yang dipilih tidak valid atau tidak aktif." }
         }
 
-        const dataToUpdate: any = {
+        const dataToUpdate: {
+            landName: string
+            areaSize: number
+            locationAddress: string | undefined
+            mandorId: string
+            image?: string
+        } = {
             landName,
-            areaSize: parseFloat(areaSize),
+            areaSize,
             locationAddress,
             mandorId
         };
@@ -380,8 +465,8 @@ export async function editLand(values: any) {
         revalidatePath("/owner/analytics");
 
         return { success: true, data: updatedLand };
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("EDIT_LAND_ERROR:", error);
-        return { success: false, error: error.message || "Gagal memperbarui lahan." };
+        return { success: false, error: "Gagal memperbarui lahan." };
     }
 }

@@ -43,25 +43,39 @@ const mandors = await prisma.user.findMany({
     }
   })
 
-  const plants = await prisma.plant.findMany()
-  const harvests = await prisma.harvest.findMany()
-
   const totalArea = fieldData.filter(f => f.isActive).reduce((sum, f) => sum + f.areaSize, 0);
   const totalAreaHa = totalArea / 10000;
-  const activePlantsCount = plants.filter(p => p.status === 'active').length;
   
   const today = new Date();
   const currentYear = today.getFullYear();
   const lastYear = currentYear - 1;
   const twoYearsAgo = currentYear - 2;
 
-  const getYearlyProduction = (year: number) => harvests
-    .filter(h => new Date(h.harvestDate).getFullYear() === year)
-    .reduce((sum, h) => sum + h.totalWeight, 0);
+  const yearRange = (year: number) => ({
+    gte: new Date(`${year}-01-01T00:00:00.000Z`),
+    lt: new Date(`${year + 1}-01-01T00:00:00.000Z`),
+  })
 
-  const totalProductionThisYear = getYearlyProduction(currentYear);
-  const totalProductionLastYear = getYearlyProduction(lastYear);
-  const totalProductionTwoYearsAgo = getYearlyProduction(twoYearsAgo);
+  const [activePlantsCount, thisYearHarvest, lastYearHarvest, twoYearsAgoHarvest] =
+    await Promise.all([
+      prisma.plant.count({ where: { status: "active" } }),
+      prisma.harvest.aggregate({
+        where: { harvestDate: yearRange(currentYear) },
+        _sum: { totalWeight: true },
+      }),
+      prisma.harvest.aggregate({
+        where: { harvestDate: yearRange(lastYear) },
+        _sum: { totalWeight: true },
+      }),
+      prisma.harvest.aggregate({
+        where: { harvestDate: yearRange(twoYearsAgo) },
+        _sum: { totalWeight: true },
+      }),
+    ])
+
+  const totalProductionThisYear = thisYearHarvest._sum.totalWeight ?? 0;
+  const totalProductionLastYear = lastYearHarvest._sum.totalWeight ?? 0;
+  const totalProductionTwoYearsAgo = twoYearsAgoHarvest._sum.totalWeight ?? 0;
 
   const plantDensity = totalAreaHa > 0 ? (activePlantsCount / totalAreaHa).toFixed(0) : "0";
 

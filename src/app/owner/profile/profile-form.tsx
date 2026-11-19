@@ -1,14 +1,29 @@
 "use client"
 
+import { useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { toast } from "sonner"
+import { Upload } from "lucide-react"
 import { updateProfile } from "./action"
 import Image from "next/image"
+import type { profileSchema } from "@/lib/validation/records"
+import type * as z from "zod"
 
-export function ProfileForm({ user }: { user: any }) {
+type ProfileInput = z.infer<typeof profileSchema>
+
+export function ProfileForm({ user }: {
+    user: {
+        fullName: string
+        phoneNumber: string | null
+        image: string | null
+    }
+}) {
+    const [file, setFile] = useState<File | null>(null)
+    const [preview, setPreview] = useState(user.image || "/default-avatar.png")
+    const [isUploading, setIsUploading] = useState(false)
     const form = useForm({
         defaultValues: {
             fullName: user.fullName || "",
@@ -17,14 +32,48 @@ export function ProfileForm({ user }: { user: any }) {
         },
     })
 
-    const currentImage = form.watch("image")
+    const onSubmit = async (values: ProfileInput) => {
+        const save = async () => {
+            setIsUploading(true)
+            let imageUrl = values.image || user.image || undefined
 
-    const onSubmit = async (values: any) => {
-        toast.promise(updateProfile(values), {
+            if (file) {
+                const uploadData = new FormData()
+                uploadData.append("file", file)
+                uploadData.append("category", "profiles")
+                const response = await fetch("/api/upload", {
+                    method: "POST",
+                    body: uploadData,
+                })
+                const result = await response.json() as { url?: string; error?: string }
+                if (!response.ok || !result.url) {
+                    throw new Error(result.error || "Gagal mengunggah foto profil.")
+                }
+                imageUrl = result.url
+            }
+
+            const result = await updateProfile({ ...values, image: imageUrl })
+            if (!result.success) throw new Error(result.error)
+            return result
+        }
+
+        toast.promise(save(), {
             loading: "Menyimpan perubahan profil...",
             success: "Profil berhasil diperbarui!",
-            error: (err) => err.message || "Gagal menyimpan",
+            error: (err) => err.message,
+            finally: () => setIsUploading(false),
         })
+    }
+
+    function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const selectedFile = event.target.files?.[0]
+        if (!selectedFile) return
+        if (selectedFile.size > 2 * 1024 * 1024) {
+            toast.error("Ukuran file maksimal 2MB")
+            return
+        }
+        setFile(selectedFile)
+        setPreview(URL.createObjectURL(selectedFile))
     }
 
     return (
@@ -32,35 +81,30 @@ export function ProfileForm({ user }: { user: any }) {
             <div className="flex flex-col gap-6">
                 <div className="flex items-center gap-6">
                     <div className="relative size-24 shrink-0 overflow-hidden rounded-full bg-muted border">
-                        <Image 
-                            src={currentImage || "/avatar-placeholder.png"} 
+                        <Image
+                            src={preview}
                             alt="Profile" 
                             fill 
+                            unoptimized
                             className="object-cover"
                         />
                     </div>
                     <Controller
                         name="image"
                         control={form.control}
-                        render={({ field }) => (
+                        render={() => (
                             <Field className="flex-1">
                                 <FieldLabel htmlFor="image">Foto Profil</FieldLabel>
-                                <Input 
-                                    id="image" 
-                                    type="file" 
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) {
-                                            const reader = new FileReader();
-                                            reader.onloadend = () => {
-                                                field.onChange(reader.result as string);
-                                            };
-                                            reader.readAsDataURL(file);
-                                        }
-                                    }}
-                                />
-                                <p className="text-xs text-muted-foreground mt-1">Format didukung: JPG, PNG, GIF.</p>
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        id="image"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        onChange={handleFileChange}
+                                    />
+                                    <Upload className="size-4 text-muted-foreground" />
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-1">JPG, PNG, atau WebP. Maksimal 2MB.</p>
                             </Field>
                         )}
                     />
@@ -90,7 +134,9 @@ export function ProfileForm({ user }: { user: any }) {
             </div>
 
             <div className="flex justify-end pt-4">
-                <Button type="submit">Simpan Profil</Button>
+                <Button type="submit" disabled={isUploading}>
+                    {isUploading ? "Menyimpan..." : "Simpan Profil"}
+                </Button>
             </div>
         </form>
     )

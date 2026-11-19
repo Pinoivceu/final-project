@@ -34,14 +34,6 @@ function formatDate(date: Date | null) {
     })
 }
 
-function formatDateTime(date: Date | null) {
-    if (!date) return "-"
-    return new Date(date).toLocaleString("id-ID", {
-        day: "numeric", month: "short", year: "numeric",
-        hour: "2-digit", minute: "2-digit",
-    })
-}
-
 function DeleteButton({ taskId }: { taskId: number }) {
     const [open, setOpen] = useState(false)
 

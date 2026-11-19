@@ -70,7 +70,7 @@ export default async function MandorUserPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <PasswordForm userId={user.id} />
+                        <PasswordForm />
                     </CardContent>
                 </Card>
             </div>

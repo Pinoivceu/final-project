@@ -1,8 +1,7 @@
-import { PrismaClient, Prisma } from "../client/generated/prisma/client"
+import { PrismaClient } from "../client/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
 import * as argon2 from "argon2";
-import { faker } from '@faker-js/faker';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -74,18 +73,6 @@ function haversineDistance(
  * Generate a random point within `maxRadius` metres of (lat, lng).
  * Uses the square-root trick to produce a uniform radial distribution.
  */
-function randomPointInRadius(
-  lat: number,
-  lng: number,
-  maxRadius: number
-): { lat: number; lng: number } {
-  const r = maxRadius * Math.sqrt(Math.random());
-  const theta = Math.random() * 2 * Math.PI;
-  const dx = r * Math.cos(theta);
-  const dy = r * Math.sin(theta);
-  return offsetPoint(lat, lng, dx, dy);
-}
-
 // ---------------------------------------------------------------------------
 // 2. LAND BLOCK DEFINITIONS (size in metres)
 // ---------------------------------------------------------------------------
@@ -321,16 +308,6 @@ function generatePlantGrid(
 // 4. SEED HELPERS
 // ---------------------------------------------------------------------------
 
-/** Deterministic seeded pseudo-random (LCG) — only for color/stable values */
-class SeededRandom {
-  private seed: number;
-  constructor(seed: number) { this.seed = seed; }
-  next(): number {
-    this.seed = (this.seed * 1664525 + 1013904223) & 0xffffffff;
-    return (this.seed >>> 0) / 0xffffffff;
-  }
-}
-
 function randomDate(start: Date, end: Date): Date {
   return new Date(
     start.getTime() + Math.random() * (end.getTime() - start.getTime())
@@ -391,14 +368,29 @@ const TASK_STATUSES = [
 ];
 
 // All plants and harvests are Robusta
-const COFFEE_VARIETIES = ["Robusta"];
-
 // ---------------------------------------------------------------------------
 // 6. MAIN SEED FUNCTION
 // ---------------------------------------------------------------------------
 
 async function main() {
   console.log("🌱 Starting coffee plantation seed...\n");
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "1"
+  ) {
+    throw new Error(
+      "Refusing to run the destructive demo seed in production. " +
+      "Set ALLOW_DEMO_SEED=1 and DEMO_PASSWORD to acknowledge the data reset."
+    );
+  }
+
+  const demoPassword =
+    process.env.DEMO_PASSWORD ||
+    (process.env.NODE_ENV === "production" ? "" : "password123");
+  if (!demoPassword || demoPassword.length < 8) {
+    throw new Error("DEMO_PASSWORD must be set to at least 8 characters.");
+  }
 
   // ── 6.1  Clean existing data (order respects FK constraints) ──────────────
   console.log("🗑️  Clearing existing data...");
@@ -421,7 +413,7 @@ async function main() {
     data: {
       fullName: "Budi Santoso",
       username: "owner_budi",
-      password: await hash("password123"),
+      password: await hash(demoPassword),
       role: "owner",
       phoneNumber: "+6281234567890",
       status: "active",
@@ -443,12 +435,12 @@ async function main() {
   ];
 
   const mandors = await Promise.all(
-    mandorData.map(async (m, i) =>
+    mandorData.map(async (m) =>
       prisma.user.create({
         data: {
           fullName: m.fullName,
           username: m.username,
-          password: await hash("password123"),
+          password: await hash(demoPassword),
           role: "mandor",
           phoneNumber: m.phone,
           status: "active",
@@ -595,7 +587,9 @@ async function main() {
 
       // ── 6.8  Treatment Documentation (2–3 photos per log) ────────────────
       const photosCount = 2 + Math.floor(Math.random() * 2);
-      const landCoords = land.coordinates as any;
+      const landCoords = land.coordinates as {
+        centerPoint?: { lat: number; lng: number };
+      } | null;
       const centerPt = landCoords?.centerPoint ?? { lat: CENTER_LAT, lng: CENTER_LNG };
 
       await prisma.treatmentDocumentation.createMany({
@@ -839,8 +833,9 @@ async function main() {
   console.log(`   Tasks                   : ${taskCount}`);
   console.log("═".repeat(55));
   console.log("\n📌 Login credentials:");
-  console.log("   Owner   → username: owner_budi     | password: password123");
-  console.log("   Mandors → username: mandor_ahmad … | password: password123");
+  console.log("   Owner   → username: owner_budi");
+  console.log("   Mandors → username: mandor_ahmad …");
+  console.log("   Password → use the value supplied through DEMO_PASSWORD");
   console.log();
 }
 

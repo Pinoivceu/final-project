@@ -9,7 +9,6 @@ import {
     DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
 import {
     DropdownMenu,
@@ -23,12 +22,85 @@ import {
 import React from "react"
 import { toast } from "sonner"
 import { deletePlant, updateplantStatus } from "./action"
+import type { PlantRow } from "@/lib/types"
 
-export type Plants = {
-    id: any
-    variety: any
-    locationCoordinate: any
-    status: any
+export type Plants = PlantRow
+
+function PlantActions({ plant }: { plant: Plants }) {
+    const [showDeleteDialog, setShowDeleteDialog] = React.useState(false)
+
+    function handleDelete() {
+        toast.promise(deletePlant(plant.id), {
+            loading: "Sedang menghapus tanaman...",
+            success: () => {
+                setShowDeleteDialog(false)
+                return "Tanaman berhasil dihapus!"
+            },
+            error: (error) => error.message,
+            position: "top-right",
+        })
+    }
+
+    function handleDisable() {
+        toast.promise(updateplantStatus(plant.id), {
+            loading: "Mengubah status tanaman...",
+            success: "Status berhasil diubah!",
+            error: (error) => error.message,
+            position: "top-right",
+        })
+    }
+
+    return (
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={(props) => (
+                        <Button {...props} variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    )}
+                />
+                <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        className="text-destructive cursor-pointer"
+                        onClick={() => setShowDeleteDialog(true)}
+                    >
+                        Delete Plant
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDisable}>
+                        Nonaktifkan
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Hapus tanaman</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus tanaman ini?
+                            Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-3 pt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowDeleteDialog(false)}
+                        >
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={handleDelete}>
+                            Delete
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    )
 }
 
 export const columns: ColumnDef<Plants>[] = [
@@ -52,102 +124,6 @@ export const columns: ColumnDef<Plants>[] = [
     },
     {
         id: "actions",
-        cell: ({ row }) => {
-            const plants = row.original
-
-            const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
-            const handleDelete = (id: any) => {
-                toast.promise(deletePlant(id), {
-                    loading: 'Sedang menghapus plant...',
-                    success: (data) => {
-                        setShowDeleteDialog(false);
-                        return 'plant berhasil dihapus!';
-                    },
-                    error: (err) => {
-                        return 'Gagal menghapus plant: ' + (err.message || 'Terjadi kesalahan');
-                    },
-                    position: "top-right"
-                });
-            }
-            const handleDisable = (id: any) => {
-                toast.promise(updateplantStatus(id), {
-                    loading: 'Mengubah status plant...',
-                    success: (data) => {
-                        return 'Status berhasil diubah!';
-                    },
-                    error: (err) => {
-                        return 'Gagal mengubah status: ' + (err.message || 'Terjadi kesalahan');
-                    },
-                    position: "top-right"
-                });
-            }
-
-            return (
-                <>
-                    <DropdownMenu>
-                        {/* Gunakan render prop untuk menghindari <button> di dalam <button> */}
-                        <DropdownMenuTrigger
-                            render={(props) => (
-                                <Button
-                                    {...props}
-                                    variant="ghost"
-                                    className="h-8 w-8 p-0"
-                                >
-                                    <span className="sr-only">Open menu</span>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            )}
-                        />
-
-                        <DropdownMenuContent align="end" className="w-40">
-                            {/* FIX: Bungkus label dengan Group */}
-                            <DropdownMenuGroup>
-                                <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                            </DropdownMenuGroup>
-
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                className="text-destructive cursor-pointer"
-                                onClick={() => setShowDeleteDialog(true)}
-                            >
-                                Delete Plant
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem onClick={() => handleDisable(plants.id)}>
-                                Nonaktifkan
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Hapus plant</DialogTitle>
-                                <DialogDescription>
-                                    Apakah Anda yakin ingin menghapus 
-                                    Tindakan ini tidak dapat dibatalkan.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="flex justify-end gap-3 pt-4">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setShowDeleteDialog(false)}
-                                >
-                                    Batal
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={() => {
-                                        handleDelete(plants.id)
-                                        setShowDeleteDialog(false);
-                                    }}
-                                >
-                                    Delete
-                                </Button>
-                            </div>
-                        </DialogContent>
-                    </Dialog>
-                </>
-            )
-        },
+        cell: ({ row }) => <PlantActions plant={row.original} />,
     },
 ]

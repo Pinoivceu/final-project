@@ -8,16 +8,40 @@ import { DialogClose } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
-import { CalendarIcon, ClipboardList, NotebookPen, Save, Scale } from "lucide-react"
+import { ClipboardList, NotebookPen, Save, Scale } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea"
 import { Sprout, MapPin } from "lucide-react"
+import type { TaskRow } from "@/lib/types"
 
+type TaskFormValues = {
+  id?: number
+  title: string
+  description: string
+  activityType: string
+  dueDate: string
+  status?: string
+  landId?: string
+}
 
+type PlantFormValues = {
+  variety: string
+  lat: string
+  lng: string
+  activeBranches: number
+  landId?: string
+}
 
+type HarvestFormValues = {
+  totalWeight: string
+  landId?: string
+  harvestDate: string
+  variety: string
+  notes: string
+}
 
-export function AddTaskForm({ landId }: { landId: any }) {
+export function AddTaskForm({ landId }: { landId: string }) {
 
-  const form = useForm({
+  const form = useForm<TaskFormValues>({
     defaultValues: {
       title: "",
       description: "",
@@ -27,10 +51,10 @@ export function AddTaskForm({ landId }: { landId: any }) {
     },
   })
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: TaskFormValues) => {
     toast.promise(createTask(values), {
       loading: "Membuat tugas baru...",
-      success: (data) => {
+      success: () => {
         form.reset()
         return "Tugas berhasil ditambahkan!"
       },
@@ -126,7 +150,7 @@ export function AddTaskForm({ landId }: { landId: any }) {
 
 export function AddPlantForm({ landId }: { landId: string }) {
 
-  const form = useForm({
+  const form = useForm<PlantFormValues>({
     defaultValues: {
       variety: "",
       lat: "", // Input sementara untuk koordinat
@@ -136,7 +160,7 @@ export function AddPlantForm({ landId }: { landId: string }) {
     },
   })
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: PlantFormValues) => {
     // Transformasi lat & lng menjadi objek locationCoordinate
     const payload = {
       variety: values.variety,
@@ -238,7 +262,7 @@ export function AddPlantForm({ landId }: { landId: string }) {
 
 export function AddProductionForm({ landId }: { landId: string }) {
 
-  const form = useForm({
+  const form = useForm<HarvestFormValues>({
     defaultValues: {
       totalWeight: "",
       harvestDate: new Date().toISOString().split("T")[0],
@@ -248,7 +272,7 @@ export function AddProductionForm({ landId }: { landId: string }) {
     },
   })
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: HarvestFormValues) => {
     const payload = {
       ...values,
       totalWeight: parseFloat(values.totalWeight),
@@ -369,8 +393,8 @@ export function AddProductionForm({ landId }: { landId: string }) {
 }
 
 
-export function EditTaskForm({ task, onSuccess }: { task: any; onSuccess: () => void }) {
-  const form = useForm({
+export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: () => void }) {
+  const form = useForm<TaskFormValues>({
     defaultValues: {
       id: task.id,
       title: task.title,
@@ -381,7 +405,7 @@ export function EditTaskForm({ task, onSuccess }: { task: any; onSuccess: () => 
     },
   })
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: TaskFormValues) => {
     toast.promise(updateTask(values), {
       loading: "Memperbarui tugas...",
       success: () => {

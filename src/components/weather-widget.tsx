@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Cloud, CloudSun, CloudDrizzle, CloudLightning, CloudRain, CloudRainWind } from 'lucide-react';
+import { Sun, Cloud, CloudSun, CloudDrizzle, CloudLightning } from 'lucide-react';
 
 // Data contract for a single hour's forecast
 interface HourlyForecastItem {

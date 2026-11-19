@@ -25,9 +25,18 @@ interface Mandor {
   fullName: string
 }
 
+type LandFormValues = {
+  nama: string
+  lokasi: string
+  mandorId: string
+  luas: number
+  polygon: unknown
+  image: string | null
+}
+
 export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
 
-  const form = useForm({
+  const form = useForm<LandFormValues>({
     defaultValues: {
       nama: "",
       lokasi: "",
@@ -43,7 +52,7 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
 
 
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: LandFormValues) => {
 
 
     toast.promise(createLahan(values), {
@@ -163,7 +172,7 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
                   <MapIcon className="size-4" />
                   {currentPolygon ? "Ubah Area Lahan" : "Gambar Area di Peta"}
                 </div>
-                {currentPolygon && <CheckCircle2 className="size-4 text-green-600" />}
+                {Boolean(currentPolygon) && <CheckCircle2 className="size-4 text-green-600" />}
               </Button>
             )} />
 

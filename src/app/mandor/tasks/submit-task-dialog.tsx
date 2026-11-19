@@ -112,9 +112,9 @@ export function SubmitTaskDialog({
                 onOpenChange(false)
                 if (onSuccess) onSuccess()
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("SUBMIT_TASK_WITH_IMAGES_ERROR:", error)
-            toast.error(error.message || "Terjadi kesalahan saat mengajukan tugas.", { id: toastId })
+            toast.error(error instanceof Error ? error.message : "Terjadi kesalahan saat mengajukan tugas.", { id: toastId })
         } finally {
             setIsSubmitting(false)
         }

@@ -3,16 +3,18 @@
 import { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@/components/ui/badge"
 
-export const treatmentLogsColumns: ColumnDef<any>[] = [
-  {
-    accessorKey: "title",
-    header: "Judul Perawatan",
-    cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
-  },
+type TreatmentLogRow = {
+  activityType: string
+  description: string | null
+  executionDate: Date | string
+  mandor: { fullName: string } | null
+}
+
+export const treatmentLogsColumns: ColumnDef<TreatmentLogRow>[] = [
   {
     accessorKey: "activityType",
     header: "Jenis Aktivitas",
-    cell: ({ row }) => <Badge variant="secondary">{row.original.activityType}</Badge>,
+    cell: ({ row }) => <Badge variant="secondary" className="font-medium">{row.original.activityType}</Badge>,
   },
   {
     accessorKey: "mandor.fullName",
@@ -20,10 +22,10 @@ export const treatmentLogsColumns: ColumnDef<any>[] = [
     cell: ({ row }) => <span className="text-muted-foreground">{row.original.mandor?.fullName || "Anonim"}</span>,
   },
   {
-    accessorKey: "completedAt",
-    header: "Tanggal Selesai",
+    accessorKey: "executionDate",
+    header: "Tanggal Pelaksanaan",
     cell: ({ row }) => {
-      const date = row.original.completedAt;
+      const date = row.original.executionDate;
       if (!date) return <span className="text-muted-foreground">-</span>;
       return (
         <span>
@@ -41,7 +43,7 @@ export const treatmentLogsColumns: ColumnDef<any>[] = [
     header: "Catatan Pelaksanaan",
     cell: ({ row }) => {
         const desc = row.original.description;
-        return <span className="text-muted-foreground truncate max-w-[200px] inline-block" title={desc}>{desc || "Tidak ada catatan"}</span>;
+        return <span className="text-muted-foreground truncate max-w-[200px] inline-block" title={desc ?? undefined}>{desc || "Tidak ada catatan"}</span>;
     }
   }
 ]

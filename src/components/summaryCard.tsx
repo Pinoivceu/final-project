@@ -1,6 +1,8 @@
+import type { ReactNode } from "react"
+
 export interface SummaryCardProps {
-    id?: any;
-    value: any;
+    id?: string | number;
+    value: ReactNode;
     unit?: string;
     label: string;
     iconEmoji: string;

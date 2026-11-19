@@ -9,7 +9,6 @@ import {
     DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
 import {
   DropdownMenu,
@@ -23,14 +22,73 @@ import {
 import { toast } from "sonner"
 import { deleteProduction } from "./action"
 import React from "react"
+import type { HarvestRow } from "@/lib/types"
 
-export type Production = {
-    id: any
-    harvestDate: any
-    totalWeight: any
-    variety: any
-    notes: any
-    landId: any
+export type Production = HarvestRow
+
+function ProductionActions({ production }: { production: Production }) {
+    const [showDeleteDialog, setShowDeleteDialog] = React.useState(false)
+
+    function handleDelete() {
+        toast.promise(deleteProduction(production.id), {
+            loading: "Sedang menghapus data panen...",
+            success: () => {
+                setShowDeleteDialog(false)
+                return "Data panen berhasil dihapus!"
+            },
+            error: (error) => error.message,
+            position: "top-right",
+        })
+    }
+
+    return (
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={(props) => (
+                        <Button {...props} variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    )}
+                />
+                <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        className="text-destructive cursor-pointer"
+                        onClick={() => setShowDeleteDialog(true)}
+                    >
+                        Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Hapus data panen</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus data panen ini?
+                            Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-3 pt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowDeleteDialog(false)}
+                        >
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={handleDelete}>
+                            Delete
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    )
 }
 
 export const productionColumns: ColumnDef<Production>[] = [
@@ -73,88 +131,6 @@ export const productionColumns: ColumnDef<Production>[] = [
     },
 {
         id: "actions",
-        cell: ({ row }) => {
-            const plants = row.original
-
-            const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
-            const handleDelete = (id: any) => {
-                toast.promise(deleteProduction(id), {
-                    loading: 'Sedang menghapus ..',
-                    success: (data) => {
-                        setShowDeleteDialog(false);
-                        return 'berhasil dihapus!';
-                    },
-                    error: (err) => {
-                        return 'Gagal menghapus  ' + (err.message || 'Terjadi kesalahan');
-                    },
-                    position: "top-right"
-                });
-            }
-            
-
-            return (
-                <>
-                    <DropdownMenu>
-                        {/* Gunakan render prop untuk menghindari <button> di dalam <button> */}
-                        <DropdownMenuTrigger
-                            render={(props) => (
-                                <Button
-                                    {...props}
-                                    variant="ghost"
-                                    className="h-8 w-8 p-0"
-                                >
-                                    <span className="sr-only">Open menu</span>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            )}
-                        />
-
-                        <DropdownMenuContent align="end" className="w-40">
-                            {/* FIX: Bungkus label dengan Group */}
-                            <DropdownMenuGroup>
-                                <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                            </DropdownMenuGroup>
-
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                className="text-destructive cursor-pointer"
-                                onClick={() => setShowDeleteDialog(true)}
-                            >
-                                Delete
-                            </DropdownMenuItem>
-
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Hapus plant</DialogTitle>
-                                <DialogDescription>
-                                    Apakah Anda yakin ingin menghapus 
-                                    Tindakan ini tidak dapat dibatalkan.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="flex justify-end gap-3 pt-4">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setShowDeleteDialog(false)}
-                                >
-                                    Batal
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={() => {
-                                        handleDelete(plants.id)
-                                        setShowDeleteDialog(false);
-                                    }}
-                                >
-                                    Delete
-                                </Button>
-                            </div>
-                        </DialogContent>
-                    </Dialog>
-                </>
-            )
-        },
+       cell: ({ row }) => <ProductionActions production={row.original} />,
     },
 ]

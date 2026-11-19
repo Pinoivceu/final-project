@@ -49,14 +49,14 @@ export default async function MandorPlantsPage() {
             {/* Map */}
             <div className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold text-foreground">Distribusi Tanaman</h2>
-                <PlantMap plants={plants as any} land={land as any} />
+                <PlantMap plants={plants} land={land} />
             </div>
 
             {/* Table */}
             <div className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold text-foreground">Daftar Tanaman</h2>
                 {land ? (
-                    <PlantsTable data={plants as any} landId={land.id} />
+                    <PlantsTable data={plants} landId={land.id} />
                 ) : (
                     <p className="text-sm text-muted-foreground">Tidak ada lahan untuk ditampilkan.</p>
                 )}

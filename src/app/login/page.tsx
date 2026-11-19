@@ -1,12 +1,12 @@
 "use client"
 import * as z from "zod"
-import { useForm, SubmitHandler } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { loginSchema } from "@/lib/validation/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FieldGroup, Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { FieldGroup, Field, FieldLabel } from "@/components/ui/field";
 import { authenticateUser } from "./action";
 import { toast } from "sonner"
 import { useRouter } from "next/navigation";
@@ -41,7 +41,7 @@ export default function Login() {
 
             router.refresh();
 
-            router.push("/owner/dashboard")
+            router.push(result.role === "mandor" ? "/mandor/dashboard" : "/owner/dashboard")
 
         }
 
@@ -59,15 +59,21 @@ export default function Login() {
                         <FieldGroup>
                             <Field>
                                 <FieldLabel htmlFor="username">Username</FieldLabel>
-                                <Input id="username" type="text" placeholder="Username" {...register("username")} />
+                                <Input id="username" type="text" placeholder="Username" autoComplete="username" {...register("username")} />
+                                {errors.username && (
+                                    <p className="text-xs text-destructive mt-1">{errors.username.message}</p>
+                                )}
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="password">Password</FieldLabel>
-                                <Input id="password" type="password" placeholder="Password" {...register("password")} />
+                                <Input id="password" type="password" placeholder="Password" autoComplete="current-password" {...register("password")} />
+                                {errors.password && (
+                                    <p className="text-xs text-destructive mt-1">{errors.password.message}</p>
+                                )}
                             </Field>
                         </FieldGroup>
-                        <Button type="submit" className="w-full">
-                            Login
+                        <Button type="submit" className="w-full" disabled={isSubmitting}>
+                            {isSubmitting ? "Memproses..." : "Login"}
                         </Button>
                     </form>
                 </CardContent>

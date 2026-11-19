@@ -17,13 +17,19 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, Edit, Trash2, Eye, CheckCircle2, Clock, XCircle, Loader2, AlertTriangle } from "lucide-react"
+import { MoreHorizontal, Edit, Trash2, CheckCircle2, Clock, XCircle, Loader2, AlertTriangle } from "lucide-react"
 import React from "react"
 import { toast } from "sonner"
 import { deleteTask } from "./action"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TaskDetailSheet } from "@/components/sheet-task"
 import { EditTaskForm } from "./form"
+import type { TaskRow } from "@/lib/types"
+
+type TaskListData = {
+    success: boolean
+    tasks: TaskRow[]
+}
 
 const STATUS_CONFIG: Record<string, { label: string, color: string, icon: React.ReactNode }> = {
     pending: {
@@ -48,9 +54,7 @@ const STATUS_CONFIG: Record<string, { label: string, color: string, icon: React.
     }
 }
 
-export default function TaskList({ task }: { task: any }) {
-    const taskId = task.id
-
+export default function TaskList({ task }: { task: TaskListData }) {
     if (!task || !task.success || !task.tasks || task.tasks.length === 0) {
         return (
             <div className="text-center py-20 border-2 border-dashed rounded-xl text-muted-foreground">
@@ -60,7 +64,7 @@ export default function TaskList({ task }: { task: any }) {
     }
 
     // Filter tasks
-    const approvalTasks = task.tasks.filter((t: any) => t.status === "on_approval");
+    const approvalTasks = task.tasks.filter((t) => t.status === "on_approval");
 
     // Filter untuk section Grid di bagian bawah
     const otherStatuses = ["pending", "in_progress", "rejected_by_mandor", "completed"];
@@ -80,7 +84,7 @@ export default function TaskList({ task }: { task: any }) {
 
                 <div className="flex flex-row gap-4 overflow-x-auto pb-4 scrollbar-hide">
                     {approvalTasks.length > 0 ? (
-                        approvalTasks.map((item: any) => (
+                        approvalTasks.map((item) => (
                             <TaskCard key={item.id} item={item} className="min-w-75 border-l-4 border-l-yellow-500" />
                         ))
                     ) : (
@@ -96,7 +100,7 @@ export default function TaskList({ task }: { task: any }) {
             {/* SECTION 2: OTHER TASKS (GRID) */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {otherStatuses.map((statusName) => {
-                    const filteredTasks = task.tasks.filter((t: any) => t.status === statusName);
+                    const filteredTasks = task.tasks.filter((t) => t.status === statusName);
 
                     return (
                         <div key={statusName} className="flex flex-col gap-4">
@@ -112,7 +116,7 @@ export default function TaskList({ task }: { task: any }) {
 
                             <div className="grid gap-4">
                                 {filteredTasks.length > 0 ? (
-                                    filteredTasks.map((item: any) => (
+                                    filteredTasks.map((item) => (
                                         <TaskCard key={item.id} item={item} />
                                     ))
                                 ) : (
@@ -129,27 +133,25 @@ export default function TaskList({ task }: { task: any }) {
     )
 }
 
-function TaskCard({ item, className }: { item: any; className?: string }) {
+function TaskCard({ item, className }: { item: TaskRow; className?: string }) {
 
-    const [selectedTask, setSelectedTask] = React.useState<any>(null);
+    const [selectedTask, setSelectedTask] = React.useState<TaskRow | null>(null);
     const [isDetailOpen, setIsDetailOpen] = React.useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
     const [isEditOpen, setIsEditOpen] = React.useState(false);
-    const handleDelete = (id: any) => {
+    const handleDelete = (id: number) => {
         toast.promise(deleteTask(id), {
             loading: 'Sedang Menghapus ...',
-            success: (data) => {
+            success: () => {
                 setShowDeleteDialog(false);
                 return 'Berhasil Dihapus!';
             },
-            error: (err) => {
-                return ('Gagal menghapus ');
-            },
+            error: (err) => err.message || 'Gagal menghapus tugas.',
             position: "top-right"
         });
     }
 
-    const handleOpenDetail = (task: any) => {
+    const handleOpenDetail = (task: TaskRow) => {
         setSelectedTask(task);
         setIsDetailOpen(true);
     };
@@ -169,7 +171,8 @@ function TaskCard({ item, className }: { item: any; className?: string }) {
                         <DropdownMenuGroup>
                             <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => {
-                                setSelectedTask(item), setIsEditOpen(true)
+                                setSelectedTask(item)
+                                setIsEditOpen(true)
                             }} className="cursor-pointer gap-2">
                                 <Edit className="size-4" /> Edit
                             </DropdownMenuItem>

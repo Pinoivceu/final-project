@@ -1,9 +1,10 @@
-"use client"
-
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { MandorSidebar } from "@/components/mandor-sidebar"
+import { requireMandorPage } from "@/lib/authz"
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+    await requireMandorPage()
+
     return (
         <SidebarProvider>
             <MandorSidebar />

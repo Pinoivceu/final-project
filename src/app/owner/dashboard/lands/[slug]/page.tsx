@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Trees, Scale, ClipboardList, MapPin, Pencil, ImageOff } from "lucide-react"
+import { Trees, Scale, ClipboardList, MapPin, Pencil } from "lucide-react"
 import { columns } from "./column"
 import { DataTable } from "./plants-table"
 import prisma from "@/lib/prisma"
@@ -23,8 +23,8 @@ import { TreatmentLogsTable } from "./table-treatment-logs"
 import DensityMap from "@/components/map-wrapper"
 import { ProductionChart } from "./production-chart"
 import EditLandForm from "./edit-land-form"
-import Image from "next/image"
 import { formatAreaDisplay } from "@/lib/definitions"
+import { notFound } from "next/navigation"
 
 export default async function Lands({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -32,13 +32,28 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
   const land = await prisma.land.findUnique({
     where: { id: slug },
     include: {
-      mandor: true,
+      mandor: {
+        select: {
+          id: true,
+          fullName: true,
+          image: true,
+        }
+      },
       treatmentLogs: {
         orderBy: { executionDate: 'desc' },
-        include: { mandor: true }
+        include: {
+          mandor: {
+            select: {
+              id: true,
+              fullName: true,
+              image: true,
+            }
+          }
+        }
       }
     }
   })
+  if (!land) notFound()
 
   // Fetch all mandors for the edit form dropdown
   const mandors = await prisma.user.findMany({
@@ -63,39 +78,12 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
 
-  const totalProductionThisMonth = production.harvest?.filter((h: any) => {
+  const totalProductionThisMonth = production.harvest?.filter((h) => {
     const d = new Date(h.harvestDate);
     return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-  }).reduce((sum: number, h: any) => sum + h.totalWeight, 0) || 0;
+  }).reduce((sum, h) => sum + h.totalWeight, 0) || 0;
 
-  const AprrovalTasksCount = task.tasks?.filter((t: any) => t.status === 'on_approval').length || 0;
-
-  // New Calculations
-  const plantDensity = land?.areaSize ? (activePlantsCount / (land.areaSize / 10000)).toFixed(0) : 0;
-
-  const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-  const yearOfLastMonth = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-  const totalProductionLastMonth = production.harvest?.filter((h: any) => {
-    const d = new Date(h.harvestDate);
-    return d.getMonth() === lastMonth && d.getFullYear() === yearOfLastMonth;
-  }).reduce((sum: number, h: any) => sum + h.totalWeight, 0) || 0;
-
-  let productionGrowth = 0;
-  if (totalProductionLastMonth > 0) {
-    productionGrowth = ((totalProductionThisMonth - totalProductionLastMonth) / totalProductionLastMonth) * 100;
-  } else if (totalProductionThisMonth > 0) {
-    productionGrowth = 100;
-  }
-
-  const productionGrowthText = productionGrowth > 0 ? `+${productionGrowth.toFixed(1)}%` : `${productionGrowth.toFixed(1)}%`;
-  const isGrowthPositive = productionGrowth >= 0;
-
-  const avgProductivity = activePlantsCount > 0
-    ? (totalProductionThisMonth / activePlantsCount).toFixed(2)
-    : "0";
-
-  const completedTasks = task.tasks?.filter((t: any) => t.status === "completed") || [];
+  const AprrovalTasksCount = task.tasks?.filter((t) => t.status === 'on_approval').length || 0;
 
   return (
     <div className="size-full p-6 flex flex-col gap-6">
@@ -120,7 +108,17 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
               <DialogTitle>Edit Lahan</DialogTitle>
               <DialogDescription>Perbarui informasi dan foto sampul lahan ini.</DialogDescription>
             </DialogHeader>
-            <EditLandForm land={land} mandors={mandors} />
+            <EditLandForm
+              land={{
+                id: land.id,
+                landName: land.landName,
+                areaSize: land.areaSize,
+                locationAddress: land.locationAddress,
+                mandorId: land.mandorId,
+                image: land.image,
+              }}
+              mandors={mandors}
+            />
           </DialogContent>
         </Dialog>
       </div>
@@ -213,7 +211,7 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
                 </DialogContent>
               </Dialog>
             </div>
-            <DensityMap plants={Plants.filter((p: any) => p.status === 'active')} land={land} />
+            <DensityMap plants={Plants.filter((p) => p.status === 'active')} land={land} />
             <DataTable columns={columns} data={Plants} />
           </div>
         </TabsContent>
@@ -242,7 +240,7 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
             <div className="flex flex-row justify-between size-full items-center">
               <h2 className="text-2xl font-bold">Treatment Logs</h2>
             </div>
-            <TreatmentLogsTable columns={treatmentLogsColumns} data={completedTasks} />
+            <TreatmentLogsTable columns={treatmentLogsColumns} data={land.treatmentLogs} />
           </div>
         </TabsContent>
 

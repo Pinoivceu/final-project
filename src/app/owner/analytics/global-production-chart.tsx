@@ -13,7 +13,13 @@ import {
 interface HarvestData {
   id: string
   totalWeight: number
-  harvestDate: Date
+  harvestDate: Date | string
+}
+
+interface YearPoint {
+  year: string
+  total: number
+  _date: number
 }
 
 const chartConfig = {
@@ -26,7 +32,7 @@ const chartConfig = {
 export function GlobalProductionChart({ data }: { data: HarvestData[] }) {
   // Group by year
   const chartData = useMemo(() => {
-    const grouped = data?.reduce((acc: any, curr) => {
+    const grouped = data.reduce<Record<string, YearPoint>>((acc, curr) => {
       const date = new Date(curr.harvestDate)
       const key = date.getFullYear().toString()
       
@@ -36,7 +42,7 @@ export function GlobalProductionChart({ data }: { data: HarvestData[] }) {
     }, {})
 
     // Sort by actual date
-    return Object.values(grouped || {}).sort((a: any, b: any) => a._date - b._date)
+    return Object.values(grouped).sort((a, b) => a._date - b._date)
   }, [data])
 
   return (

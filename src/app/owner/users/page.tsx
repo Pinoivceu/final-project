@@ -14,7 +14,17 @@ import { UserAddForm } from "./user-add-form";
 
 export default async function UserPage() {
 
-    const users = await prisma.user.findMany()
+    const users = await prisma.user.findMany({
+        select: {
+            id: true,
+            fullName: true,
+            image: true,
+            phoneNumber: true,
+            role: true,
+            status: true,
+        },
+        orderBy: { fullName: "asc" },
+    })
 
 
     return (

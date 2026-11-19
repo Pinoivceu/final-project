@@ -21,7 +21,7 @@ import {
     CheckCircle2,
 } from "lucide-react"
 import { toast } from "sonner"
-import { startTask, submitTask } from "./action"
+import { startTask } from "./action"
 import { type TaskItem, DeadlineBadge, getDaysLeft, ACTIVITY_COLOR, StatusIcon } from "./task-card"
 import { SubmitTaskDialog } from "./submit-task-dialog"
 import { RejectTaskDialog } from "./reject-task-dialog"
@@ -188,7 +188,7 @@ export function TaskDetailSheet({
                                     } else {
                                         images = [task.image];
                                     }
-                                } catch (e) {
+                                } catch {
                                     images = [task.image];
                                 }
 

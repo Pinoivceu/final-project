@@ -1,9 +1,10 @@
-"use client"
-
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
+import { requireOwnerPage } from "@/lib/authz"
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+    await requireOwnerPage()
+
     return (
         <SidebarProvider>
             <AppSidebar />

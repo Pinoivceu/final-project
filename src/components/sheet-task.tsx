@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Calendar, User, AlignLeft, Info, CheckCircle2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
+import type { TaskRow } from "@/lib/types"
 import { approveTask, rejectTask } from "@/app/owner/dashboard/lands/[slug]/action"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog"
 import { Textarea } from "./ui/textarea"
@@ -21,14 +22,13 @@ export function TaskDetailSheet({
     open,
     onOpenChange
 }: {
-    task: any,
+    task: TaskRow | null,
     open: boolean,
     onOpenChange: (open: boolean) => void
 }) {
-    if (!task) return null;
-
     const [isRejectDialogOpen, setIsRejectDialogOpen] = React.useState(false)
     const [reason, setReason] = React.useState("")
+    if (!task) return null;
     // Fungsi untuk memproses Approval atau Rejection
     const handleConfirmReject = async () => {
         if (!reason.trim()) {
@@ -146,7 +146,7 @@ export function TaskDetailSheet({
                                         } else {
                                             images = [task.image];
                                         }
-                                    } catch (e) {
+                                    } catch {
                                         images = [task.image];
                                     }
 

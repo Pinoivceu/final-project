@@ -56,7 +56,7 @@ export default async function MandorTasksPage() {
             </div>
 
             {/* Kanban Board — active tasks only */}
-            <TaskBoard tasks={activeTasks as any} />
+            <TaskBoard tasks={activeTasks} />
 
             {/* Activity Log — completed tasks */}
             <div className="flex flex-col gap-4">
@@ -69,7 +69,7 @@ export default async function MandorTasksPage() {
                         {completedTasks.length} tugas tercatat
                     </span>
                 </div>
-                <CompletedTasksTable tasks={completedTasks as any} />
+                <CompletedTasksTable tasks={completedTasks} />
             </div>
 
         </div>

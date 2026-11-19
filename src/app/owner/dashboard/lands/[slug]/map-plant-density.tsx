@@ -3,10 +3,14 @@
 import { MapContainer, TileLayer, Polygon, CircleMarker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "@geoman-io/leaflet-geoman-free"
-import { Plant, Land } from "../../../../../../client/generated/prisma/client"
 import "leaflet/dist/leaflet.css"
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import { useEffect, useMemo } from "react";
+import type { PlantRow } from "@/lib/types";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
 
 function MapFitBounds({ coords }: { coords: [number, number][] }) {
   const map = useMap();
@@ -19,16 +23,19 @@ function MapFitBounds({ coords }: { coords: [number, number][] }) {
   return null;
 }
 
-export default function MapDensity({ plants, land }: { plants: Plant[], land: Land | null }) {
+export default function MapDensity({ plants, land }: {
+  plants: PlantRow[]
+  land: { coordinates: unknown } | null
+}) {
   // Parsing land coordinates
   const polygonCoords = useMemo(() => {
     const result: [number, number][] = [];
     if (land?.coordinates) {
       try {
-        const data = land.coordinates as any;
+        const data: unknown = land.coordinates;
 
         // Handle GeoJSON Feature format
-        if (data && data.type === 'Feature' && data.geometry?.type === 'Polygon' && Array.isArray(data.geometry.coordinates)) {
+        if (isRecord(data) && data.type === 'Feature' && isRecord(data.geometry) && data.geometry.type === 'Polygon' && Array.isArray(data.geometry.coordinates)) {
           // The first array represents the exterior ring
           const ring = data.geometry.coordinates[0];
           if (Array.isArray(ring)) {
@@ -44,7 +51,7 @@ export default function MapDensity({ plants, land }: { plants: Plant[], land: La
           }
         }
         // Handle direct GeoJSON Polygon format
-        else if (data && data.type === 'Polygon' && Array.isArray(data.coordinates)) {
+        else if (isRecord(data) && data.type === 'Polygon' && Array.isArray(data.coordinates)) {
           const ring = data.coordinates[0];
           if (Array.isArray(ring)) {
             for (const coord of ring) {
@@ -60,9 +67,8 @@ export default function MapDensity({ plants, land }: { plants: Plant[], land: La
         }
         // Handle array of {lat, lng} format
         else if (Array.isArray(data)) {
-          const flatCoords = data.flat(Infinity);
-          for (const c of flatCoords) {
-            if (c && typeof c.lat === 'number' && typeof c.lng === 'number') {
+          for (const c of data) {
+            if (isRecord(c) && typeof c.lat === 'number' && typeof c.lng === 'number') {
               result.push([c.lat, c.lng]);
             }
           }

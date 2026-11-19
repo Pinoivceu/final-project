@@ -31,8 +31,8 @@ export default async function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6">
-        <GlobalProductionChart data={harvests as any} />
-        <GlobalProductionTable data={harvests as any} />
+        <GlobalProductionChart data={harvests} />
+        <GlobalProductionTable data={harvests} />
       </div>
     </div>
   )
