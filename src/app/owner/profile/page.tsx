@@ -2,6 +2,8 @@ import prisma from "@/lib/prisma"
 import { cookies } from "next/headers"
 import { decrypt } from "@/lib/session"
 import { ProfileForm } from "./profile-form"
+import { UserCircle } from "lucide-react"
+import { PageContainer, PageHeader } from "@/components/page"
 
 export default async function ProfilePage() {
     const cookieStore = await cookies()
@@ -27,17 +29,16 @@ export default async function ProfilePage() {
     }
 
     return (
-        <div className="size-full bg-background flex flex-col gap-6 p-6 lg:p-8">
-            <div className="flex flex-col gap-1">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">Profil Pengguna</h1>
-                <p className="text-muted-foreground text-sm">
-                    Kelola informasi profil dan kredensial Anda di sini.
-                </p>
-            </div>
+        <PageContainer className="max-w-4xl">
+            <PageHeader
+                title="Profil pengguna"
+                description="Kelola informasi profil dan foto akun Anda."
+                icon={UserCircle}
+            />
             
-            <div className="max-w-2xl bg-card border border-border rounded-xl p-6 shadow-sm">
+            <div className="max-w-2xl rounded-xl bg-card p-5 ring-1 ring-border sm:p-6">
                 <ProfileForm user={user} />
             </div>
-        </div>
+        </PageContainer>
     )
 }

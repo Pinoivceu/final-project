@@ -35,7 +35,7 @@ export function AddProductionForm({ landId, onSuccess }: { landId: string; onSuc
     })
 
     const onSubmit = async (values: HarvestFormValues) => {
-        toast.promise(createHarvest(values), {
+        await toast.promise(createHarvest(values), {
             loading: "Mencatat hasil panen...",
             success: () => {
                 form.reset({ totalWeight: "", harvestDate: new Date().toISOString().split("T")[0], variety: "", notes: "", landId })
@@ -155,7 +155,7 @@ export function EditProductionForm({ harvest, onSuccess }: { harvest: HarvestRow
     })
 
     const onSubmit = async (values: HarvestFormValues) => {
-        toast.promise(updateHarvest(values), {
+        await toast.promise(updateHarvest(values), {
             loading: "Menyimpan perubahan...",
             success: () => {
                 onSuccess?.()

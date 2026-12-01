@@ -57,9 +57,9 @@ export function ProfileForm({ user }: {
             return result
         }
 
-        toast.promise(save(), {
+        await toast.promise(save(), {
             loading: "Menyimpan perubahan profil...",
-            success: "Profil berhasil diperbarui!",
+            success: "Profil berhasil diperbarui.",
             error: (err) => err.message,
             finally: () => setIsUploading(false),
         })
@@ -83,7 +83,7 @@ export function ProfileForm({ user }: {
                     <div className="relative size-24 shrink-0 overflow-hidden rounded-full bg-muted border">
                         <Image
                             src={preview}
-                            alt="Profile" 
+                            alt={`Foto profil ${user.fullName}`}
                             fill 
                             unoptimized
                             className="object-cover"
@@ -94,7 +94,7 @@ export function ProfileForm({ user }: {
                         control={form.control}
                         render={() => (
                             <Field className="flex-1">
-                                <FieldLabel htmlFor="image">Foto Profil</FieldLabel>
+                                <FieldLabel htmlFor="image">Foto profil</FieldLabel>
                                 <div className="flex items-center gap-2">
                                     <Input
                                         id="image"
@@ -115,8 +115,8 @@ export function ProfileForm({ user }: {
                     control={form.control}
                     render={({ field }) => (
                         <Field>
-                            <FieldLabel htmlFor="fullName">Nama Lengkap</FieldLabel>
-                            <Input {...field} id="fullName" placeholder="Masukkan nama lengkap Anda" />
+                            <FieldLabel htmlFor="fullName">Nama lengkap</FieldLabel>
+                            <Input {...field} id="fullName" placeholder="Masukkan nama lengkap" />
                         </Field>
                     )}
                 />
@@ -126,7 +126,7 @@ export function ProfileForm({ user }: {
                     control={form.control}
                     render={({ field }) => (
                         <Field>
-                            <FieldLabel htmlFor="phoneNumber">Nomor Telepon</FieldLabel>
+                            <FieldLabel htmlFor="phoneNumber">Nomor telepon</FieldLabel>
                             <Input {...field} id="phoneNumber" placeholder="Contoh: 08123456789" />
                         </Field>
                     )}
@@ -135,7 +135,7 @@ export function ProfileForm({ user }: {
 
             <div className="flex justify-end pt-4">
                 <Button type="submit" disabled={isUploading}>
-                    {isUploading ? "Menyimpan..." : "Simpan Profil"}
+                    {isUploading ? "Menyimpan..." : "Simpan profil"}
                 </Button>
             </div>
         </form>

@@ -74,9 +74,9 @@ export function ProfileForm({ user }: {
             return updateProfile({ ...values, image: imageUrl })
         }
 
-        toast.promise(updatePromise(), {
+        await toast.promise(updatePromise(), {
             loading: "Menyimpan perubahan profil...",
-            success: "Profil berhasil diperbarui!",
+            success: "Profil berhasil diperbarui.",
             error: (err) => err.message,
             finally: () => setIsUploading(false)
         })
@@ -109,10 +109,10 @@ export function ProfileForm({ user }: {
                             className="gap-2 text-xs"
                             onClick={() => document.getElementById("profile-upload")?.click()}
                         >
-                            <Upload className="size-3" /> Ubah Foto
+                            <Upload className="size-3.5" /> Ubah foto
                         </Button>
                     </div>
-                    <p className="text-[10px] text-muted-foreground">Maks 2MB. JPG/PNG.</p>
+                    <p className="text-xs text-muted-foreground">Maks. 2 MB, JPG atau PNG.</p>
                 </div>
 
                 {/* Form Fields */}
@@ -122,8 +122,8 @@ export function ProfileForm({ user }: {
                         control={form.control}
                         render={({ field }) => (
                             <Field>
-                                <FieldLabel>Username (Tidak dapat diubah)</FieldLabel>
-                                <Input {...field} disabled className="bg-muted" />
+                                <FieldLabel htmlFor="profile-username">Nama pengguna (tidak dapat diubah)</FieldLabel>
+                                <Input {...field} id="profile-username" disabled className="bg-muted" />
                             </Field>
                         )}
                     />
@@ -134,8 +134,8 @@ export function ProfileForm({ user }: {
                         rules={{ required: "Nama lengkap wajib diisi" }}
                         render={({ field, fieldState }) => (
                             <Field>
-                                <FieldLabel>Nama Lengkap</FieldLabel>
-                                <Input {...field} placeholder="Masukkan nama lengkap Anda" />
+                                <FieldLabel htmlFor="profile-full-name">Nama lengkap</FieldLabel>
+                                <Input {...field} id="profile-full-name" placeholder="Masukkan nama lengkap" />
                                 {fieldState.error && (
                                     <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
                                 )}
@@ -148,8 +148,8 @@ export function ProfileForm({ user }: {
                         control={form.control}
                         render={({ field }) => (
                             <Field>
-                                <FieldLabel>Nomor Telepon</FieldLabel>
-                                <Input {...field} placeholder="Contoh: 081234567890" />
+                                <FieldLabel htmlFor="profile-phone">Nomor telepon</FieldLabel>
+                                <Input {...field} id="profile-phone" placeholder="Contoh: 081234567890" />
                             </Field>
                         )}
                     />
@@ -158,7 +158,7 @@ export function ProfileForm({ user }: {
 
             <div className="flex justify-end pt-2 border-t">
                 <Button type="submit" className="gap-2" disabled={isUploading}>
-                    <Save className="size-4" /> {isUploading ? "Menyimpan..." : "Simpan Profil"}
+                    <Save className="size-4" /> {isUploading ? "Menyimpan..." : "Simpan profil"}
                 </Button>
             </div>
         </form>

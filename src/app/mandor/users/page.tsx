@@ -5,6 +5,7 @@ import { UserCircle } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProfileForm } from "./profile-form"
 import { PasswordForm } from "./password-form"
+import { PageContainer, PageHeader } from "@/components/page"
 
 export default async function MandorUserPage() {
     const cookieStore = await cookies()
@@ -35,17 +36,12 @@ export default async function MandorUserPage() {
     }
 
     return (
-        <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8 max-w-4xl mx-auto">
-            {/* Header */}
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <UserCircle className="size-7 text-foreground" />
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Profil Pengguna</h1>
-                </div>
-                <p className="text-muted-foreground text-sm">
-                    Kelola informasi pribadi dan pengaturan keamanan akun Anda.
-                </p>
-            </div>
+        <PageContainer className="max-w-4xl">
+            <PageHeader
+                title="Profil pengguna"
+                description="Kelola informasi pribadi dan keamanan akun Anda."
+                icon={UserCircle}
+            />
 
             <div className="grid grid-cols-1 gap-6">
                 {/* Profile Section */}
@@ -74,6 +70,6 @@ export default async function MandorUserPage() {
                     </CardContent>
                 </Card>
             </div>
-        </div>
+        </PageContainer>
     )
 }

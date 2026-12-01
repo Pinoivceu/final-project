@@ -1,9 +1,10 @@
 import prisma from "@/lib/prisma"
 import { decrypt } from "@/lib/session"
 import { cookies } from "next/headers"
-import { ClipboardList, History } from "lucide-react"
+import { ClipboardList } from "lucide-react"
 import { TaskBoard } from "./task-board"
 import { CompletedTasksTable } from "./completed-tasks-table"
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
 
 export default async function MandorTasksPage() {
     // Resolve mandorId from session
@@ -38,40 +39,31 @@ export default async function MandorTasksPage() {
     const inProgressCount = activeTasks.filter((t) => t.status === "in_progress").length
 
     return (
-        <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8">
-
-            {/* Page Header */}
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <ClipboardList className="size-7 text-foreground" />
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Tugas Saya</h1>
-                </div>
-                <p className="text-muted-foreground text-sm">
-                    {pendingCount > 0
+        <PageContainer>
+            <PageHeader
+                title="Tugas saya"
+                description={
+                    pendingCount > 0
                         ? `${pendingCount} tugas menunggu dikerjakan${inProgressCount > 0 ? `, ${inProgressCount} sedang dikerjakan` : ""}.`
                         : inProgressCount > 0
-                        ? `${inProgressCount} tugas sedang dikerjakan.`
-                        : "Semua tugas aktif sudah ditangani. 🎉"}
-                </p>
-            </div>
+                            ? `${inProgressCount} tugas sedang dikerjakan.`
+                            : "Semua tugas aktif sudah ditangani."
+                }
+                icon={ClipboardList}
+            />
 
             {/* Kanban Board — active tasks only */}
             <TaskBoard tasks={activeTasks} />
 
             {/* Activity Log — completed tasks */}
             <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <History className="size-5 text-muted-foreground" />
-                        <h2 className="text-lg font-semibold text-foreground">Log Aktivitas Selesai</h2>
-                    </div>
-                    <span className="text-sm text-muted-foreground">
-                        {completedTasks.length} tugas tercatat
-                    </span>
-                </div>
+                <SectionHeader
+                    title="Log aktivitas selesai"
+                    description={`${completedTasks.length} tugas tercatat`}
+                />
                 <CompletedTasksTable tasks={completedTasks} />
             </div>
 
-        </div>
+        </PageContainer>
     )
 }

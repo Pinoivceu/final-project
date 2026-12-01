@@ -35,7 +35,7 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
     })
 
     const onSubmit = async (values: PlantFormValues) => {
-        toast.promise(createPlant(values), {
+        await toast.promise(createPlant(values), {
             loading: "Menanam tanaman baru...",
             success: () => {
                 form.reset()
@@ -87,7 +87,7 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
                 />
 
                 {/* Koordinat */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Controller
                         name="lat"
                         control={form.control}
@@ -115,8 +115,8 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
                         )}
                     />
                 </div>
-                <p className="text-[10px] text-muted-foreground italic -mt-2">
-                    * Koordinat opsional, digunakan untuk pemetaan distribusi tanaman.
+                <p className="text-xs leading-5 text-muted-foreground">
+                    Koordinat opsional dan digunakan untuk pemetaan tanaman.
                 </p>
 
             </FieldGroup>
@@ -150,7 +150,7 @@ export function EditPlantForm({ plant, onSuccess }: { plant: PlantRow; onSuccess
     })
 
     const onSubmit = async (values: PlantFormValues) => {
-        toast.promise(updatePlant(values), {
+        await toast.promise(updatePlant(values), {
             loading: "Menyimpan perubahan...",
             success: () => {
                 onSuccess?.()
@@ -194,14 +194,14 @@ export function EditPlantForm({ plant, onSuccess }: { plant: PlantRow; onSuccess
                     control={form.control}
                     render={({ field }) => (
                         <Field>
-                            <FieldLabel>Status</FieldLabel>
+                            <FieldLabel htmlFor="edit-plant-status">Status</FieldLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
-                                <SelectTrigger>
+                                <SelectTrigger id="edit-plant-status">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="active">🟢 Aktif</SelectItem>
-                                    <SelectItem value="inactive">🔴 Tidak Aktif</SelectItem>
+                                    <SelectItem value="active">Aktif</SelectItem>
+                                    <SelectItem value="inactive">Tidak aktif</SelectItem>
                                 </SelectContent>
                             </Select>
                         </Field>
@@ -221,7 +221,7 @@ export function EditPlantForm({ plant, onSuccess }: { plant: PlantRow; onSuccess
                 />
 
                 {/* Koordinat */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Controller
                         name="lat"
                         control={form.control}

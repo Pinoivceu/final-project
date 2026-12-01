@@ -8,11 +8,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { editLand } from "./action"
 import { Loader2, UploadCloud, CheckCircle2 } from "lucide-react"
+import Image from "next/image"
+import { useFormDialog } from "@/components/form-dialog"
 
 export default function EditLandForm({
   land,
   mandors,
-  onSuccess
 }: {
   land: {
     id: string
@@ -23,8 +24,8 @@ export default function EditLandForm({
     image: string | null
   }
   mandors: Array<{ id: string; fullName: string }>
-  onSuccess?: () => void
 }) {
+  const { close } = useFormDialog()
   const [isLoading, setIsLoading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(land?.image || null)
@@ -88,7 +89,7 @@ export default function EditLandForm({
       }
 
       setSaved(true)
-      if (onSuccess) onSuccess()
+      close()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.")
     } finally {
@@ -101,26 +102,26 @@ export default function EditLandForm({
       {/* Cover image preview */}
       <div className="w-full h-36 rounded-lg border overflow-hidden bg-muted relative group cursor-pointer">
         {previewUrl ? (
-          <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+          <Image src={previewUrl} alt="Pratinjau foto lahan" fill unoptimized className="object-cover" />
         ) : (
           <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">
             <UploadCloud className="h-8 w-8" />
             <span className="text-sm">Belum ada foto</span>
           </div>
         )}
-        <label htmlFor="image-input" className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+        <label htmlFor="image-input" className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <span className="text-white text-sm font-medium flex items-center gap-2"><UploadCloud className="h-4 w-4" /> Ganti Foto</span>
         </label>
         <input
           id="image-input"
           type="file"
           accept="image/*"
-          className="hidden"
+          className="sr-only"
           onChange={handleFileChange}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor="landName">Nama Lahan</Label>
           <Input

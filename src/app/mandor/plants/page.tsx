@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { Sprout } from "lucide-react"
 import { PlantMap } from "./plant-map"
 import { PlantsTable } from "./plants-table"
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
 
 
 export default async function MandorPlantsPage() {
@@ -29,32 +30,22 @@ export default async function MandorPlantsPage() {
 
 
     return (
-        <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8">
+        <PageContainer>
+            <PageHeader
+                title="Tanaman"
+                description={land
+                    ? `${plants.length} tanaman terdaftar di ${land.landName}.`
+                    : "Belum ada lahan yang ditugaskan."}
+                icon={Sprout}
+            />
 
-            {/* Header */}
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <Sprout className="size-7 text-foreground" />
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Tanaman</h1>
-                </div>
-                <p className="text-muted-foreground text-sm">
-                    {land
-                        ? `Lahan: ${land.landName} — ${plants.length} tanaman terdaftar`
-                        : "Belum ada lahan yang ditugaskan."}
-                </p>
-            </div>
-
-
-
-            {/* Map */}
             <div className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold text-foreground">Distribusi Tanaman</h2>
+                <SectionHeader title="Distribusi tanaman" description="Posisi tanaman aktif pada peta lahan." />
                 <PlantMap plants={plants} land={land} />
             </div>
 
-            {/* Table */}
-            <div className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold text-foreground">Daftar Tanaman</h2>
+            <div className="flex flex-col gap-4">
+                <SectionHeader title="Daftar tanaman" description="Cari, perbarui, atau ubah status tanaman." />
                 {land ? (
                     <PlantsTable data={plants} landId={land.id} />
                 ) : (
@@ -62,6 +53,6 @@ export default async function MandorPlantsPage() {
                 )}
             </div>
 
-        </div>
+        </PageContainer>
     )
 }

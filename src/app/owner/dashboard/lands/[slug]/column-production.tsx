@@ -47,7 +47,7 @@ function ProductionActions({ production }: { production: Production }) {
                 <DropdownMenuTrigger
                     render={(props) => (
                         <Button {...props} variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
+                            <span className="sr-only">Buka menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                         </Button>
                     )}
@@ -61,7 +61,7 @@ function ProductionActions({ production }: { production: Production }) {
                         className="text-destructive cursor-pointer"
                         onClick={() => setShowDeleteDialog(true)}
                     >
-                        Delete
+                        Hapus
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -82,7 +82,7 @@ function ProductionActions({ production }: { production: Production }) {
                             Batal
                         </Button>
                         <Button variant="destructive" onClick={handleDelete}>
-                            Delete
+                            Ya, hapus
                         </Button>
                     </div>
                 </DialogContent>
@@ -97,7 +97,7 @@ export const productionColumns: ColumnDef<Production>[] = [
         header: "Tanggal Panen",
         cell: ({ row }) => {
             const date = new Date(row.getValue("harvestDate"))
-            return <div>{date.toLocaleDateString('id-ID', { 
+            return <div>{date.toLocaleDateString('id-ID', {
                 day: '2-digit', 
                 month: 'long', 
                 year: 'numeric' 
@@ -110,7 +110,7 @@ export const productionColumns: ColumnDef<Production>[] = [
         header: "Total Berat (Kg)",
         cell: ({ row }) => {
             const weight = parseFloat(row.getValue("totalWeight"))
-            return <div className="font-medium">{weight.toFixed(2)} Kg</div>
+            return <div className="font-medium tabular-nums">{weight.toLocaleString("id-ID", { maximumFractionDigits: 2 })} Kg</div>
         }
     },
     {
@@ -124,7 +124,7 @@ export const productionColumns: ColumnDef<Production>[] = [
         accessorKey: "notes",
         header: "Catatan",
         cell: ({ row }) => (
-            <div className="max-w-50 truncate text-muted-foreground italic">
+            <div className="max-w-52 truncate text-muted-foreground">
                 {row.getValue("notes") || "-"}
             </div>
         )

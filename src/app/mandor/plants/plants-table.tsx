@@ -1,26 +1,9 @@
 "use client"
 
 import React, { useState } from "react"
-import {
-    ColumnDef,
-    ColumnFiltersState,
-    flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    useReactTable,
-} from "@tanstack/react-table"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -49,26 +32,18 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
-import {
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
     MoreHorizontal,
     Pencil,
     Trash2,
     ToggleLeft,
+    Plus,
+    Sprout,
 } from "lucide-react"
 import { toast } from "sonner"
 import { deletePlant, togglePlantStatus } from "./action"
 import { EditPlantForm } from "./plant-form"
 import type { PlantRow as SharedPlantRow } from "@/lib/types"
+import { StatusBadge, plantStatusMeta } from "@/components/status-badge"
 
 export type PlantRow = SharedPlantRow
 
@@ -179,11 +154,10 @@ export const plantColumns: ColumnDef<PlantRow>[] = [
     {
         accessorKey: "status",
         header: "Status",
-        cell: ({ row }) => (
-            row.original.status === "active"
-                ? <Badge className="bg-primary text-primary-foreground text-xs">Aktif</Badge>
-                : <Badge variant="secondary" className="text-xs">Tidak Aktif</Badge>
-        ),
+        cell: ({ row }) => {
+            const meta = plantStatusMeta(row.original.status)
+            return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+        },
     },
     {
         accessorKey: "plantedAt",
@@ -219,125 +193,34 @@ export const plantColumns: ColumnDef<PlantRow>[] = [
 ]
 
 export function PlantsTable({ data, landId }: { data: PlantRow[]; landId: string }) {
-    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const [addOpen, setAddOpen] = useState(false)
 
-    const table = useReactTable({
-        data,
-        columns: plantColumns,
-        getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        onColumnFiltersChange: setColumnFilters,
-        getFilteredRowModel: getFilteredRowModel(),
-        state: { columnFilters },
-        initialState: { pagination: { pageSize: 10 } },
-    })
-
     return (
-        <div className="flex flex-col gap-4">
-            {/* Toolbar */}
-            <div className="flex items-center justify-between gap-3">
-                <Input
-                    placeholder="Cari varietas..."
-                    value={(table.getColumn("variety")?.getFilterValue() as string) ?? ""}
-                    onChange={(e) => table.getColumn("variety")?.setFilterValue(e.target.value)}
-                    className="max-w-xs h-9"
-                />
+        <DataTable
+            columns={plantColumns}
+            data={data}
+            searchColumn="variety"
+            searchPlaceholder="Cari varietas..."
+            emptyIcon={Sprout}
+            emptyTitle="Belum ada tanaman"
+            emptyDescription="Tambahkan tanaman untuk mulai memantau distribusinya."
+            toolbar={
                 <Dialog open={addOpen} onOpenChange={setAddOpen}>
                     <DialogTrigger render={
                         <Button size="sm" className="gap-2 shrink-0">
-                            + Tambah Tanaman
+                            <Plus className="size-4" /> Tambah tanaman
                         </Button>
                     } />
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Tambah Tanaman Baru</DialogTitle>
+                            <DialogTitle>Tambah tanaman baru</DialogTitle>
                             <DialogDescription>Daftarkan tanaman baru ke lahan ini.</DialogDescription>
                         </DialogHeader>
-                        {/* Import AddPlantForm inline to avoid circular deps */}
                         <AddPlantFormInline landId={landId} onSuccess={() => setAddOpen(false)} />
                     </DialogContent>
                 </Dialog>
-            </div>
-
-            {/* Table */}
-            <div className="rounded-xl border overflow-hidden">
-                <Table>
-                    <TableHeader className="bg-muted/40">
-                        {table.getHeaderGroups().map((hg) => (
-                            <TableRow key={hg.id}>
-                                {hg.headers.map((header) => (
-                                    <TableHead key={header.id} className="text-xs">
-                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {table.getRowModel().rows.length ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow key={row.id} className="hover:bg-muted/30">
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={plantColumns.length} className="h-24 text-center text-sm text-muted-foreground">
-                                    Belum ada tanaman di lahan ini.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex items-center justify-between px-1">
-                <p className="text-sm text-muted-foreground">
-                    {table.getFilteredRowModel().rows.length} tanaman
-                </p>
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">Per halaman</span>
-                        <Select
-                            value={`${table.getState().pagination.pageSize}`}
-                            onValueChange={(v) => table.setPageSize(Number(v))}
-                        >
-                            <SelectTrigger className="h-8 w-16">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent side="top">
-                                {[10, 20, 50].map((s) => (
-                                    <SelectItem key={s} value={`${s}`}>{s}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                        Hal {table.getState().pagination.pageIndex + 1} / {Math.max(1, table.getPageCount())}
-                    </span>
-                    <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="size-8" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>
-                            <ChevronsLeft className="size-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="size-8" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-                            <ChevronLeft className="size-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="size-8" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-                            <ChevronRight className="size-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="size-8" onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>
-                            <ChevronsRight className="size-4" />
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        </div>
+            }
+        />
     )
 }
 

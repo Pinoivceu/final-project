@@ -41,12 +41,11 @@ export function RejectTaskDialog({
         try {
             const result = await rejectTaskByMandor(taskId, reason)
 
-            if (result.success) {
-                toast.success("Tugas berhasil ditolak dan dikembalikan ke owner.", { id: toastId })
-                setReason("")
-                onOpenChange(false)
-                if (onSuccess) onSuccess()
-            }
+            if (!result.success) throw new Error("Gagal menolak tugas.")
+            toast.success("Tugas berhasil dikembalikan ke pemilik.", { id: toastId })
+            setReason("")
+            onOpenChange(false)
+            if (onSuccess) onSuccess()
         } catch (error: unknown) {
             console.error("REJECT_TASK_BY_MANDOR_ERROR:", error)
             toast.error(error instanceof Error ? error.message : "Gagal menolak tugas.", { id: toastId })
@@ -64,12 +63,12 @@ export function RejectTaskDialog({
         }}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-red-600">
-                        <AlertTriangle className="size-5 shrink-0 animate-pulse" />
-                        Tolak Tugas Penugasan
+                    <DialogTitle className="flex items-center gap-2 text-destructive">
+                        <AlertTriangle className="size-5 shrink-0" />
+                        Tolak tugas
                     </DialogTitle>
                     <DialogDescription>
-                        Jelaskan alasan mengapa Anda menolak tugas ini agar dapat dievaluasi oleh Owner.
+                        Jelaskan alasan penolakan agar pemilik dapat mengevaluasi tugas ini.
                     </DialogDescription>
                 </DialogHeader>
 

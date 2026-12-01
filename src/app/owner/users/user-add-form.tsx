@@ -7,14 +7,15 @@ import * as z from "zod"
 import { createUser } from "./action"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { DialogClose } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { toast } from "sonner"
 import { userCreateSchema } from "@/lib/validation/records"
+import { useFormDialog } from "@/components/form-dialog"
 
 
 export function UserAddForm() {
+  const { close } = useFormDialog()
   const form = useForm<z.infer<typeof userCreateSchema>>({
     resolver: zodResolver(userCreateSchema),
     defaultValues: {
@@ -33,11 +34,14 @@ export function UserAddForm() {
         return result
       }
 
-      toast.promise(save(), {
-        loading: "Menyimpan user...",
-        success: "User berhasil disimpan!",
+      await toast.promise(save(), {
+        loading: "Menyimpan pengguna...",
+        success: () => {
+          close()
+          form.reset()
+          return "Pengguna berhasil disimpan."
+        },
         error: (err) => err.message,
-        position: "top-right"
       })
   }
 
@@ -49,15 +53,17 @@ export function UserAddForm() {
         <Controller
           name="fullName"
           control={form.control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="fullName">Nama Lengkap</FieldLabel>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={Boolean(fieldState.error)}>
+              <FieldLabel htmlFor="fullName">Nama lengkap</FieldLabel>
               <Input
                 {...field}
                 id="fullName"
                 placeholder="Masukkan nama lengkap"
                 autoComplete="off"
+                aria-invalid={Boolean(fieldState.error)}
               />
+              {fieldState.error && <p className="text-sm text-destructive">{fieldState.error.message}</p>}
             </Field>
           )}
         />
@@ -66,15 +72,17 @@ export function UserAddForm() {
         <Controller
           name="username"
           control={form.control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="username">Username</FieldLabel>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={Boolean(fieldState.error)}>
+              <FieldLabel htmlFor="username">Nama pengguna</FieldLabel>
               <Input
                 {...field}
                 id="username"
                 placeholder="Contoh: pino_01"
                 autoComplete="off"
+                aria-invalid={Boolean(fieldState.error)}
               />
+              {fieldState.error && <p className="text-sm text-destructive">{fieldState.error.message}</p>}
             </Field>
           )}
         />
@@ -85,13 +93,15 @@ export function UserAddForm() {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="role">Role</FieldLabel>
+              <FieldLabel htmlFor="role">Peran</FieldLabel>
               <Select onValueChange={field.onChange} value={field.value ?? ""}>
                 <SelectTrigger id="role">
-                  <SelectValue placeholder="Pilih Role" />
+                  <SelectValue placeholder="Pilih peran">
+                    {field.value === "owner" ? "Pemilik" : "Mandor"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="owner">Owner</SelectItem>
+                  <SelectItem value="owner">Pemilik</SelectItem>
                   <SelectItem value="mandor">Mandor</SelectItem>
                 </SelectContent>
               </Select>
@@ -103,15 +113,17 @@ export function UserAddForm() {
         <Controller
           name="phoneNumber"
           control={form.control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="phoneNumber">Nomor Telepon</FieldLabel>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={Boolean(fieldState.error)}>
+              <FieldLabel htmlFor="phoneNumber">Nomor telepon</FieldLabel>
               <Input
                 {...field}
                 id="phoneNumber"
                 placeholder="0812..."
                 autoComplete="off"
+                aria-invalid={Boolean(fieldState.error)}
               />
+              {fieldState.error && <p className="text-sm text-destructive">{fieldState.error.message}</p>}
             </Field>
           )}
         />
@@ -121,17 +133,18 @@ export function UserAddForm() {
           name="initialPassword"
           control={form.control}
           render={({ field, fieldState }) => (
-            <Field>
-              <FieldLabel htmlFor="initialPassword">Password Awal</FieldLabel>
+            <Field data-invalid={Boolean(fieldState.error)}>
+              <FieldLabel htmlFor="initialPassword">Kata sandi awal</FieldLabel>
               <Input
                 {...field}
                 id="initialPassword"
                 type="password"
                 placeholder="Minimal 8 karakter"
                 autoComplete="new-password"
+                aria-invalid={Boolean(fieldState.error)}
               />
               {fieldState.error && (
-                <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
+                <p className="text-sm text-destructive">{fieldState.error.message}</p>
               )}
             </Field>
           )}
@@ -139,10 +152,8 @@ export function UserAddForm() {
 
       </FieldGroup>
 
-      <div className="flex justify-end pt-4">
-        <DialogClose
-          render={<Button type="submit">Simpan</Button>}
-        />
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={form.formState.isSubmitting}>Simpan pengguna</Button>
       </div>
     </form>
   )

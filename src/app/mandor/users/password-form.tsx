@@ -25,15 +25,15 @@ export function PasswordForm() {
 
     const onSubmit = async (values: PasswordValues) => {
         if (values.newPassword !== values.confirmPassword) {
-            form.setError("confirmPassword", { type: "manual", message: "Password baru tidak cocok." })
+            form.setError("confirmPassword", { type: "manual", message: "Kata sandi baru tidak cocok." })
             return
         }
 
-        toast.promise(changePassword(values), {
+        await toast.promise(changePassword(values), {
             loading: "Mengubah password...",
             success: () => {
                 form.reset()
-                return "Password berhasil diubah!"
+                return "Kata sandi berhasil diubah."
             },
             error: (err) => err.message,
         })
@@ -46,11 +46,11 @@ export function PasswordForm() {
                 <Controller
                     name="currentPassword"
                     control={form.control}
-                    rules={{ required: "Password saat ini wajib diisi" }}
+                    rules={{ required: "Kata sandi saat ini wajib diisi" }}
                     render={({ field, fieldState }) => (
                         <Field>
-                            <FieldLabel>Password Saat Ini</FieldLabel>
-                            <Input {...field} type="password" placeholder="Masukkan password saat ini" />
+                            <FieldLabel htmlFor="current-password">Kata sandi saat ini</FieldLabel>
+                            <Input {...field} id="current-password" type="password" placeholder="Masukkan kata sandi saat ini" />
                             {fieldState.error && (
                                 <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
                             )}
@@ -63,13 +63,13 @@ export function PasswordForm() {
                         name="newPassword"
                         control={form.control}
                         rules={{ 
-                            required: "Password baru wajib diisi",
-                            minLength: { value: 8, message: "Password minimal 8 karakter" }
+                            required: "Kata sandi baru wajib diisi",
+                            minLength: { value: 8, message: "Kata sandi minimal 8 karakter" }
                         }}
                         render={({ field, fieldState }) => (
                             <Field>
-                                <FieldLabel>Password Baru</FieldLabel>
-                                <Input {...field} type="password" placeholder="Minimal 8 karakter" />
+                            <FieldLabel htmlFor="new-password">Kata sandi baru</FieldLabel>
+                            <Input {...field} id="new-password" type="password" placeholder="Minimal 8 karakter" />
                                 {fieldState.error && (
                                     <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
                                 )}
@@ -80,11 +80,11 @@ export function PasswordForm() {
                     <Controller
                         name="confirmPassword"
                         control={form.control}
-                        rules={{ required: "Konfirmasi password wajib diisi" }}
+                        rules={{ required: "Konfirmasi kata sandi wajib diisi" }}
                         render={({ field, fieldState }) => (
                             <Field>
-                                <FieldLabel>Konfirmasi Password Baru</FieldLabel>
-                                <Input {...field} type="password" placeholder="Ketik ulang password baru" />
+                            <FieldLabel htmlFor="confirm-password">Konfirmasi kata sandi baru</FieldLabel>
+                            <Input {...field} id="confirm-password" type="password" placeholder="Ulangi kata sandi baru" />
                                 {fieldState.error && (
                                     <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
                                 )}
@@ -96,8 +96,8 @@ export function PasswordForm() {
             </FieldGroup>
 
             <div className="flex justify-end pt-2">
-                <Button type="submit" variant="destructive" className="gap-2">
-                    <KeyRound className="size-4" /> Ubah Password
+                <Button type="submit" className="gap-2" disabled={form.formState.isSubmitting}>
+                    <KeyRound className="size-4" /> {form.formState.isSubmitting ? "Menyimpan..." : "Ubah kata sandi"}
                 </Button>
             </div>
         </form>

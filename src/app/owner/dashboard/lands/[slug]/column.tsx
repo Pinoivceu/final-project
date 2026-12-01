@@ -23,6 +23,7 @@ import React from "react"
 import { toast } from "sonner"
 import { deletePlant, updateplantStatus } from "./action"
 import type { PlantRow } from "@/lib/types"
+import { StatusBadge, plantStatusMeta } from "@/components/status-badge"
 
 export type Plants = PlantRow
 
@@ -37,7 +38,6 @@ function PlantActions({ plant }: { plant: Plants }) {
                 return "Tanaman berhasil dihapus!"
             },
             error: (error) => error.message,
-            position: "top-right",
         })
     }
 
@@ -46,7 +46,6 @@ function PlantActions({ plant }: { plant: Plants }) {
             loading: "Mengubah status tanaman...",
             success: "Status berhasil diubah!",
             error: (error) => error.message,
-            position: "top-right",
         })
     }
 
@@ -56,7 +55,7 @@ function PlantActions({ plant }: { plant: Plants }) {
                 <DropdownMenuTrigger
                     render={(props) => (
                         <Button {...props} variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
+                            <span className="sr-only">Buka menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                         </Button>
                     )}
@@ -70,7 +69,7 @@ function PlantActions({ plant }: { plant: Plants }) {
                         className="text-destructive cursor-pointer"
                         onClick={() => setShowDeleteDialog(true)}
                     >
-                        Delete Plant
+                        Hapus tanaman
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleDisable}>
                         Nonaktifkan
@@ -94,7 +93,7 @@ function PlantActions({ plant }: { plant: Plants }) {
                             Batal
                         </Button>
                         <Button variant="destructive" onClick={handleDelete}>
-                            Delete
+                            Ya, hapus
                         </Button>
                     </div>
                 </DialogContent>
@@ -106,21 +105,32 @@ function PlantActions({ plant }: { plant: Plants }) {
 export const columns: ColumnDef<Plants>[] = [
     {
         accessorKey: "id",
-        header: "Plants Id",
+        header: "ID",
     },
     {
         accessorKey: "variety",
-        header: "Variety",
+        header: "Varietas",
     },
     
     {
         accessorKey: "plantedAt",
-        header: "Planted At",
+        header: "Ditanam",
+        cell: ({ row }) => row.original.plantedAt
+            ? new Date(row.original.plantedAt).toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+            })
+            : "-",
     },
 
     {
         accessorKey: "status",
         header: "Status",
+        cell: ({ row }) => {
+            const meta = plantStatusMeta(row.original.status)
+            return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+        },
     },
     {
         id: "actions",

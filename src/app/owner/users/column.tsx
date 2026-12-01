@@ -23,6 +23,8 @@ import {
 import { deleteUser, updateUserStatus } from "./action"
 import { toast } from "sonner"
 import type { UserRow } from "@/lib/types"
+import Image from "next/image"
+import { StatusBadge, userStatusMeta } from "@/components/status-badge"
 
 export type Users = UserRow
 
@@ -37,8 +39,8 @@ function UserActions({ user }: { user: Users }) {
             return result
         }
         toast.promise(remove(), {
-            loading: "Sedang menghapus user...",
-            success: "User berhasil dihapus!",
+            loading: "Sedang menghapus pengguna...",
+            success: "Pengguna berhasil dihapus.",
             error: (error) => error.message,
             position: "top-right",
         })
@@ -51,8 +53,8 @@ function UserActions({ user }: { user: Users }) {
             return result
         }
         toast.promise(toggle(), {
-            loading: "Mengubah status user...",
-            success: "Status berhasil diubah!",
+            loading: "Mengubah status pengguna...",
+            success: "Status pengguna berhasil diubah.",
             error: (error) => error.message,
             position: "top-right",
         })
@@ -64,7 +66,7 @@ function UserActions({ user }: { user: Users }) {
                 <DropdownMenuTrigger
                     render={(props) => (
                         <Button {...props} variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
+                            <span className="sr-only">Buka menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                         </Button>
                     )}
@@ -78,7 +80,7 @@ function UserActions({ user }: { user: Users }) {
                         className="text-destructive cursor-pointer"
                         onClick={() => setShowDeleteDialog(true)}
                     >
-                        Delete User
+                        Hapus pengguna
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleDisable}>
                         Nonaktifkan
@@ -88,7 +90,7 @@ function UserActions({ user }: { user: Users }) {
             <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Hapus User</DialogTitle>
+                        <DialogTitle>Hapus pengguna?</DialogTitle>
                         <DialogDescription>
                             Apakah Anda yakin ingin menghapus <strong>{user.fullName}</strong>?
                             Tindakan ini tidak dapat dibatalkan.
@@ -102,7 +104,7 @@ function UserActions({ user }: { user: Users }) {
                             Batal
                         </Button>
                         <Button variant="destructive" onClick={handleDelete}>
-                            Delete
+                            Ya, hapus
                         </Button>
                     </div>
                 </DialogContent>
@@ -116,14 +118,16 @@ function UserActions({ user }: { user: Users }) {
 export const columns: ColumnDef<Users>[] = [
     {
         accessorKey: "fullName",
-        header: "User",
+        header: "Pengguna",
         cell: ({ row }) => {
             const user = row.original;
             return (
                 <div className="flex items-center gap-3">
-                    <img
+                    <Image
                         src={user.image || "/default-avatar.png"} // Fallback jika foto kosong
                         alt={user.fullName}
+                        width={32}
+                        height={32}
                         className="h-8 w-8 rounded-full object-cover border"
                     />
                     <span className="font-medium">{user.fullName}</span>
@@ -133,26 +137,23 @@ export const columns: ColumnDef<Users>[] = [
     },
     {
         accessorKey: "phoneNumber",
-        header: "Phone Number",
+        header: "Nomor telepon",
     },
     {
         accessorKey: "role",
-        header: "Role",
-        cell: ({ row }) => (
-            <span className="capitalize">{row.getValue("role")}</span>
-        ),
+        header: "Peran",
+        cell: ({ row }) => {
+            const role = row.getValue("role") as string
+            return <span>{role === "owner" ? "Pemilik" : role === "mandor" ? "Mandor" : role}</span>
+        },
     },
     {
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
             const status = row.getValue("status") as string;
-            return (
-                <div className={`px-2 py-1 rounded-full text-xs w-fit ${status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                    }`}>
-                    {status}
-                </div>
-            );
+            const meta = userStatusMeta[status] ?? { label: status, tone: "neutral" as const }
+            return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
         },
     },
     {

@@ -6,6 +6,14 @@ import L from 'leaflet'
 import { GlobalMapLand } from './global-map-wrapper'
 import { Layers, Sprout, Activity, Map as MapIcon } from 'lucide-react'
 import { formatAreaDisplay } from "@/lib/definitions"
+import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 // Fix standard Leaflet icon issues in Next.js
 delete (L.Icon.Default.prototype as L.Icon.Default & { _getIconUrl?: string })._getIconUrl;
@@ -93,6 +101,82 @@ function ZoomController({ lands, selectedLandId }: { lands: GlobalMapLand[], sel
 
 type LayerMode = 'default' | 'density' | 'productivity';
 
+const LAYERS: Array<{
+  value: LayerMode
+  label: string
+  icon: typeof Layers
+}> = [
+  { value: "default", label: "Tampilan lahan", icon: MapIcon },
+  { value: "density", label: "Kepadatan tanaman", icon: Sprout },
+  { value: "productivity", label: "Produktivitas", icon: Activity },
+]
+
+function LayerPanel({
+  lands,
+  layerMode,
+  selectedLandId,
+  onLayerChange,
+  onLandChange,
+  overlay = false,
+}: {
+  lands: GlobalMapLand[]
+  layerMode: LayerMode
+  selectedLandId: string
+  onLayerChange: (mode: LayerMode) => void
+  onLandChange: (id: string) => void
+  overlay?: boolean
+}) {
+  return (
+    <div className={overlay ? "rounded-xl bg-card p-3 shadow-lg ring-1 ring-border" : ""}>
+      <div className="mb-3 flex items-center gap-2 border-b pb-3">
+        <Layers className="size-4 text-muted-foreground" />
+        <h3 className="text-sm font-medium">Tampilan peta</h3>
+      </div>
+      <div className="flex flex-col gap-1">
+        {LAYERS.map((layer) => {
+          const Icon = layer.icon
+          const active = layerMode === layer.value
+          return (
+            <Button
+              key={layer.value}
+              type="button"
+              variant={active ? "secondary" : "ghost"}
+              size="sm"
+              className="w-full justify-start"
+              aria-pressed={active}
+              onClick={() => onLayerChange(layer.value)}
+            >
+              <Icon className="size-4" /> {layer.label}
+            </Button>
+          )
+        })}
+      </div>
+      <div className="mt-3 flex flex-col gap-2 border-t pt-3">
+        <label htmlFor="map-land-focus" className="text-xs font-medium text-muted-foreground">
+          Fokus lokasi
+        </label>
+        <Select value={selectedLandId} onValueChange={(value) => onLandChange(value ?? "all")}>
+          <SelectTrigger id="map-land-focus" className="w-full">
+            <SelectValue>
+              {selectedLandId === "all"
+                ? "Semua lahan"
+                : lands.find((land) => land.id === selectedLandId)?.name}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua lahan</SelectItem>
+            {lands.map((land) => (
+              <SelectItem key={land.id} value={land.id}>
+                {land.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  )
+}
+
 export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
   const [layerMode, setLayerMode] = useState<LayerMode>('default');
   const [selectedLandId, setSelectedLandId] = useState<string>('all');
@@ -103,87 +187,63 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
 
   const getPolygonColor = (land: GlobalMapLand) => {
     if (layerMode === 'density') {
-      // Scale from Red (0) to Green (120) based on density
       const ratio = land.density / maxDensity;
-      const hue = ratio * 120;
-      return `hsl(${hue}, 90%, 45%)`;
+      const lightness = 72 - ratio * 32;
+      return `hsl(151 38% ${lightness}%)`;
     }
 
     if (layerMode === 'productivity') {
-      // Scale from Red (0) to Green (120) based on productivity
       const ratio = land.productivity / maxProductivity;
-      const hue = ratio * 120;
-      return `hsl(${hue}, 90%, 45%)`;
+      const lightness = 74 - ratio * 34;
+      return `hsl(35 62% ${lightness}%)`;
     }
 
-    return '#3b82f6'; // Default blue
+    return '#24513d';
   };
 
   return (
-    <div className="w-full h-full relative">
-      {/* Layer Control Panel */}
-      <div className="absolute top-4 right-4 z-[400] bg-card text-card-foreground rounded-lg shadow-md p-3 flex flex-col gap-2 min-w-[200px]">
-        <div className="flex items-center gap-2 mb-1 border-b pb-2">
-          <Layers className="w-5 h-5 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">Layer Options</h3>
-        </div>
-
-        <button
-          onClick={() => setLayerMode('default')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${layerMode === 'default' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 font-medium' : 'hover:bg-accent hover:text-accent-foreground'}`}
-        >
-          <MapIcon className="w-4 h-4" /> Default
-        </button>
-
-        <button
-          onClick={() => setLayerMode('density')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${layerMode === 'density' ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200 font-medium' : 'hover:bg-accent hover:text-accent-foreground'}`}
-        >
-          <Sprout className="w-4 h-4" /> Kepadatan Tanaman
-        </button>
-
-        <button
-          onClick={() => setLayerMode('productivity')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${layerMode === 'productivity' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200 font-medium' : 'hover:bg-accent hover:text-accent-foreground'}`}
-        >
-          <Activity className="w-4 h-4" /> Produktivitas
-        </button>
-
-        <div className="flex flex-col gap-1 mt-3 pt-3 border-t">
-          <label className="text-xs font-semibold text-muted-foreground">Fokus Lokasi:</label>
-          <select
-            value={selectedLandId}
-            onChange={(e) => setSelectedLandId(e.target.value)}
-            className="w-full text-sm border rounded-md p-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background text-foreground"
-          >
-            <option value="all">Semua Lahan</option>
-            {lands.map(l => (
-              <option key={l.id} value={l.id}>{l.name}</option>
-            ))}
-          </select>
-        </div>
+    <div className="flex h-full w-full flex-col">
+      <div className="border-b bg-card p-3 md:hidden">
+        <LayerPanel
+          lands={lands}
+          layerMode={layerMode}
+          selectedLandId={selectedLandId}
+          onLayerChange={setLayerMode}
+          onLandChange={setSelectedLandId}
+        />
       </div>
 
-      {/* Map Legend */}
-      {layerMode !== 'default' && (
-        <div className="absolute bottom-6 right-4 z-[400] bg-card text-card-foreground rounded-lg shadow-md p-3 text-xs">
-          <div className="font-semibold mb-2">
-            {layerMode === 'density' ? 'Kepadatan (Phn/Ha)' : 'Produktivitas (Kg/Phn)'}
-          </div>
-          <div className="flex items-center gap-2">
-            <span>Rendah</span>
-            <div className="w-24 h-3 rounded-full bg-gradient-to-r from-[hsl(0,90%,45%)] to-[hsl(120,90%,45%)]"></div>
-            <span>Tinggi</span>
-          </div>
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute right-4 top-4 z-[400] hidden w-56 md:block">
+          <LayerPanel
+            lands={lands}
+            layerMode={layerMode}
+            selectedLandId={selectedLandId}
+            onLayerChange={setLayerMode}
+            onLandChange={setSelectedLandId}
+            overlay
+          />
         </div>
-      )}
 
-      <MapContainer
-        center={[-3.7295, 102.6314]} // Default center (Bengkulu roughly)
-        zoom={13}
-        scrollWheelZoom={true}
-        style={{ height: '100%', width: '100%', zIndex: 10 }}
-      >
+        {layerMode !== 'default' && (
+          <div className="absolute bottom-4 left-4 z-[400] rounded-lg bg-card p-3 text-xs shadow-md ring-1 ring-border sm:bottom-6 sm:left-auto sm:right-4">
+            <div className="mb-2 font-medium">
+              {layerMode === 'density' ? 'Kepadatan (pohon/ha)' : 'Produktivitas (Kg/pohon)'}
+            </div>
+            <div className="flex items-center gap-2">
+              <span>Rendah</span>
+              <div className={`h-2.5 w-24 rounded-full ${layerMode === "density" ? "bg-gradient-to-r from-[hsl(151_38%_72%)] to-[hsl(151_38%_40%)]" : "bg-gradient-to-r from-[hsl(35_62%_74%)] to-[hsl(35_62%_40%)]"}`} />
+              <span>Tinggi</span>
+            </div>
+          </div>
+        )}
+
+        <MapContainer
+          center={[-3.7295, 102.6314]}
+          zoom={13}
+          scrollWheelZoom={true}
+          style={{ height: '100%', width: '100%', zIndex: 10 }}
+        >
         <TileLayer
           attribution='&copy; <a href="https://www.google.com/intl/en_us/help/terms_maps/">Google</a>'
           url="https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
@@ -209,7 +269,7 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
             >
               <Popup>
                 <div className="min-w-[150px]">
-                  <h3 className="font-bold text-lg border-b pb-1 mb-2">{land.name}</h3>
+                  <h3 className="mb-2 border-b pb-2 text-base font-semibold">{land.name}</h3>
                   <div className="flex flex-col gap-1 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Luas:</span>
@@ -220,12 +280,12 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
                       <span className="font-medium">{land.plantCount}</span>
                     </div>
                     <div className="flex justify-between mt-1 pt-1 border-t">
-                      <span className="text-muted-foreground text-xs">Kepadatan:</span>
-                      <span className="font-semibold text-green-600">{land.density.toFixed(1)} <span className="text-xs font-normal">Phn/Ha</span></span>
+                      <span className="text-xs text-muted-foreground">Kepadatan:</span>
+                      <span className="font-medium">{land.density.toFixed(1)} <span className="text-xs font-normal">pohon/ha</span></span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground text-xs">Produktivitas:</span>
-                      <span className="font-semibold text-orange-600">{land.productivity.toFixed(2)} <span className="text-xs font-normal">Kg/Phn</span></span>
+                      <span className="text-xs text-muted-foreground">Produktivitas:</span>
+                      <span className="font-medium">{land.productivity.toFixed(2)} <span className="text-xs font-normal">Kg/pohon</span></span>
                     </div>
                   </div>
                 </div>
@@ -234,6 +294,7 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
           );
         })}
       </MapContainer>
+      </div>
     </div>
   );
 }

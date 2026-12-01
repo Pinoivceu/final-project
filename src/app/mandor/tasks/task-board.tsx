@@ -1,94 +1,123 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ComponentType } from "react"
+import { ClipboardList, Clock, Play, Timer } from "lucide-react"
+
+import { EmptyState } from "@/components/empty-state"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TaskCard, type TaskItem } from "./task-card"
 import { TaskDetailSheet } from "./task-detail-sheet"
-import { Clock, Loader2, AlertTriangle } from "lucide-react"
 
-const COLUMNS = [
-    {
-        key: "pending",
-        label: "Menunggu",
-        icon: <AlertTriangle className="size-4" />,
-        headerClass: "bg-gray-100 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700",
-        pillClass: "bg-muted-foreground text-secondary",
-        emptyText: "Tidak ada tugas baru.",
-    },
-    {
-        key: "in_progress",
-        label: "Dikerjakan",
-        icon: <Loader2 className="size-4 animate-spin" />,
-        headerClass: "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800",
-        pillClass: "bg-[var(--blue)] text-[var(--blue-foreground)]",
-        emptyText: "Tidak ada tugas yang dikerjakan.",
-    },
-    {
-        key: "on_approval",
-        label: "Review Owner",
-        icon: <Clock className="size-4" />,
-        headerClass: "bg-yellow-50 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800",
-        pillClass: "bg-[var(--yellow)] text-[var(--yellow-foreground)]",
-        emptyText: "Tidak ada tugas dalam review.",
-    },
+type Column = {
+  key: string
+  label: string
+  icon: ComponentType<{ className?: string }>
+  emptyText: string
+}
+
+const COLUMNS: Column[] = [
+  {
+    key: "pending",
+    label: "Menunggu",
+    icon: Timer,
+    emptyText: "Tidak ada tugas baru.",
+  },
+  {
+    key: "in_progress",
+    label: "Dikerjakan",
+    icon: Play,
+    emptyText: "Tidak ada tugas yang sedang dikerjakan.",
+  },
+  {
+    key: "on_approval",
+    label: "Review pemilik",
+    icon: Clock,
+    emptyText: "Tidak ada tugas yang menunggu persetujuan.",
+  },
 ]
 
 export function TaskBoard({ tasks }: { tasks: TaskItem[] }) {
-    const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null)
-    const [sheetOpen, setSheetOpen] = useState(false)
+  const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
 
-    function handleOpenDetail(task: TaskItem) {
-        setSelectedTask(task)
-        setSheetOpen(true)
-    }
+  function handleOpenDetail(task: TaskItem) {
+    setSelectedTask(task)
+    setSheetOpen(true)
+  }
 
-    return (
-        <>
-            {/* Kanban Board — horizontal scroll on mobile */}
-            <div className="flex gap-4 overflow-x-auto pb-4 -mx-1 px-1">
-                {COLUMNS.map((col) => {
-                    const colTasks = tasks.filter((t) => t.status === col.key)
-                    return (
-                        <div
-                            key={col.key}
-                            className="flex flex-col gap-3 min-w-[280px] w-[280px] flex-shrink-0 lg:flex-1 lg:w-auto lg:min-w-0"
-                        >
-                            {/* Column Header */}
-                            <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl border font-semibold text-sm ${col.headerClass}`}>
-                                <div className="flex items-center gap-2">
-                                    {col.icon}
-                                    <span>{col.label}</span>
-                                </div>
-                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center ${col.pillClass}`}>
-                                    {colTasks.length}
-                                </span>
-                            </div>
+  return (
+    <>
+      <div className="hidden gap-4 md:grid md:grid-cols-3">
+        {COLUMNS.map((column) => {
+          const columnTasks = tasks.filter((task) => task.status === column.key)
+          const Icon = column.icon
+          return (
+            <section key={column.key} className="flex min-w-0 flex-col gap-3">
+              <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2.5 ring-1 ring-border">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Icon className="size-4 text-muted-foreground" />
+                  {column.label}
+                </div>
+                <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ring-border">
+                  {columnTasks.length}
+                </span>
+              </div>
+              <div className="flex flex-col gap-3">
+                {columnTasks.length > 0 ? (
+                  columnTasks.map((task) => (
+                    <TaskCard key={task.id} task={task} onOpenDetail={handleOpenDetail} />
+                  ))
+                ) : (
+                  <EmptyState
+                    icon={ClipboardList}
+                    title="Kolom kosong"
+                    description={column.emptyText}
+                    className="py-10"
+                  />
+                )}
+              </div>
+            </section>
+          )
+        })}
+      </div>
 
-                            {/* Cards */}
-                            <div className="flex flex-col gap-3">
-                                {colTasks.length === 0 ? (
-                                    <div className="flex items-center justify-center py-10 text-xs text-muted-foreground border border-dashed rounded-xl bg-muted/20">
-                                        {col.emptyText}
-                                    </div>
-                                ) : (
-                                    colTasks.map((task) => (
-                                        <TaskCard
-                                            key={task.id}
-                                            task={task}
-                                            onOpenDetail={handleOpenDetail}
-                                        />
-                                    ))
-                                )}
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
+      <div className="md:hidden">
+        <Tabs defaultValue="pending" className="w-full flex-col">
+          <TabsList className="grid h-auto w-full grid-cols-3">
+            {COLUMNS.map((column) => (
+              <TabsTrigger key={column.key} value={column.key} className="flex-col gap-1 py-2 text-xs sm:flex-row">
+                <span>{column.label}</span>
+                <span className="rounded-full bg-background px-1.5 tabular-nums">
+                  {tasks.filter((task) => task.status === column.key).length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {COLUMNS.map((column) => {
+            const columnTasks = tasks.filter((task) => task.status === column.key)
+            return (
+              <TabsContent key={column.key} value={column.key} className="mt-4 w-full">
+                <div className="flex flex-col gap-3">
+                  {columnTasks.length > 0 ? (
+                    columnTasks.map((task) => (
+                      <TaskCard key={task.id} task={task} onOpenDetail={handleOpenDetail} />
+                    ))
+                  ) : (
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="Kolom kosong"
+                      description={column.emptyText}
+                      className="py-10"
+                    />
+                  )}
+                </div>
+              </TabsContent>
+            )
+          })}
+        </Tabs>
+      </div>
 
-            <TaskDetailSheet
-                task={selectedTask}
-                open={sheetOpen}
-                onOpenChange={setSheetOpen}
-            />
-        </>
-    )
+      <TaskDetailSheet task={selectedTask} open={sheetOpen} onOpenChange={setSheetOpen} />
+    </>
+  )
 }

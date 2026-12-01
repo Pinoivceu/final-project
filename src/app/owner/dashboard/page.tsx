@@ -1,17 +1,12 @@
 import SummaryCard from "@/components/summaryCard";
 import FieldsCard from "@/app/owner/dashboard/fields-card";
 import { LahanAddForm } from "./add-land-fom";
-import { Button } from "@/components/ui/button";
 import { formatAreaDisplay } from "@/lib/definitions";
 import prisma from "@/lib/prisma";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { WorkflowGuide, type WorkflowStep } from "@/components/workflow-guide";
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page";
+import { ChartNoAxesCombined, Map, Plus, Scale, Sprout, Trees, TrendingDown, TrendingUp } from "lucide-react";
+import { FormDialog } from "@/components/form-dialog";
 
 export default async function OwnerHome() {
 
@@ -56,7 +51,15 @@ const mandors = await prisma.user.findMany({
     lt: new Date(`${year + 1}-01-01T00:00:00.000Z`),
   })
 
-  const [activePlantsCount, thisYearHarvest, lastYearHarvest, twoYearsAgoHarvest] =
+  const [
+    activePlantsCount,
+    thisYearHarvest,
+    lastYearHarvest,
+    twoYearsAgoHarvest,
+    totalTaskCount,
+    approvalTaskCount,
+    reviewTask,
+  ] =
     await Promise.all([
       prisma.plant.count({ where: { status: "active" } }),
       prisma.harvest.aggregate({
@@ -70,6 +73,13 @@ const mandors = await prisma.user.findMany({
       prisma.harvest.aggregate({
         where: { harvestDate: yearRange(twoYearsAgo) },
         _sum: { totalWeight: true },
+      }),
+      prisma.task.count(),
+      prisma.task.count({ where: { status: "on_approval" } }),
+      prisma.task.findFirst({
+        where: { status: "on_approval" },
+        select: { landId: true },
+        orderBy: { updatedAt: "asc" },
       }),
     ])
 
@@ -110,27 +120,77 @@ const mandors = await prisma.user.findMany({
   const [totalAreaValue, totalAreaUnit] = formatAreaDisplay(totalArea).split(" ");
 
   const dynamicStats = [
-    { id: 1, label: "Total Luas Lahan", value: totalAreaValue, unit: totalAreaUnit, iconEmoji: "🗺️" },
-    { id: 2, label: "Tanaman Aktif", value: activePlantsCount, unit: "Pohon", iconEmoji: "🌳" },
-    { id: 3, label: `Panen (${currentYear})`, value: totalProductionThisYear.toFixed(1), unit: "Kg", iconEmoji: "⚖️" },
-    { id: 4, label: "Kepadatan Lahan", value: plantDensity, unit: "Phn/Ha", iconEmoji: "🌱" },
-    { id: 5, label: growthLabel, value: productionGrowthText, unit: "", iconEmoji: productionGrowth >= 0 ? "📈" : "📉" },
-    { id: 6, label: productivityLabel, value: avgProductivity, unit: "Kg/Phn", iconEmoji: "📊" },
+    { id: 1, label: "Total luas lahan", value: totalAreaValue, unit: totalAreaUnit, icon: Map },
+    { id: 2, label: "Tanaman aktif", value: activePlantsCount.toLocaleString("id-ID"), unit: "pohon", icon: Trees },
+    { id: 3, label: `Panen ${currentYear}`, value: totalProductionThisYear.toLocaleString("id-ID", { maximumFractionDigits: 1 }), unit: "Kg", icon: Scale },
+    { id: 4, label: "Kepadatan lahan", value: plantDensity, unit: "pohon/ha", icon: Sprout },
+    { id: 5, label: growthLabel, value: productionGrowthText, unit: "", icon: productionGrowth >= 0 ? TrendingUp : TrendingDown },
+    { id: 6, label: productivityLabel, value: avgProductivity, unit: "Kg/pohon", icon: ChartNoAxesCombined },
   ];
 
+  const firstLandHref = fieldData[0]
+    ? `/owner/dashboard/lands/${fieldData[0].id}`
+    : "#lahan-saya"
+  const reviewHref = reviewTask
+    ? `/owner/dashboard/lands/${reviewTask.landId}`
+    : firstLandHref
+  const ownerWorkflow: WorkflowStep[] = [
+    {
+      title: "Siapkan lahan",
+      detail: fieldData.length > 0
+        ? `${fieldData.length} lahan sudah terdaftar.`
+        : "Tambahkan lahan pertama dan tentukan mandornya.",
+      href: "#lahan-saya",
+      action: fieldData.length > 0 ? "Lihat lahan" : "Tambah lahan",
+      state: fieldData.length > 0 ? "done" : "current",
+    },
+    {
+      title: "Buat tugas",
+      detail: totalTaskCount > 0
+        ? "Buka lahan untuk menambah atau mengubah tugas."
+        : "Buat tugas pertama agar mandor tahu pekerjaan berikutnya.",
+      href: firstLandHref,
+      action: totalTaskCount > 0 ? "Kelola tugas" : "Buat tugas",
+      state: fieldData.length === 0
+        ? "later"
+        : totalTaskCount > 0
+          ? "done"
+          : "current",
+    },
+    {
+      title: "Periksa hasil",
+      detail: approvalTaskCount > 0
+        ? `${approvalTaskCount} tugas menunggu persetujuan.`
+        : "Hasil pekerjaan mandor akan muncul di sini.",
+      href: reviewHref,
+      action: approvalTaskCount > 0 ? "Periksa sekarang" : "Lihat tugas",
+      state: approvalTaskCount > 0
+        ? "current"
+        : totalTaskCount > 0
+          ? "done"
+          : "later",
+    },
+  ]
+
   return (
-    <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8">
+    <PageContainer>
+      <PageHeader
+        title="Ringkasan perkebunan"
+        description="Pantau alur kerja, hasil produksi, dan kondisi seluruh lahan dari satu tempat."
+      />
 
-      {/* Page Header */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground text-sm">Ringkasan performa seluruh lahan perkebunan Anda.</p>
-      </div>
+      <WorkflowGuide
+        title="Alur kerja pemilik"
+        description="Siapkan lahan, beri tugas, lalu periksa hasil kerja mandor."
+        steps={ownerWorkflow}
+      />
 
-      {/* Summary Section */}
-      <div className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold text-foreground">Ringkasan Global</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div id="lahan-saya" className="flex flex-col gap-4 scroll-mt-6">
+        <SectionHeader
+          title="Ringkasan global"
+          description="Angka utama dari seluruh lahan yang Anda kelola."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {dynamicStats.map((item) => (
             <SummaryCard key={item.id} {...item} />
           ))}
@@ -139,27 +199,24 @@ const mandors = await prisma.user.findMany({
 
       {/* Fields Section */}
       <div className="flex flex-col gap-4">
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">Lahan Saya</h2>
-            <p className="text-sm text-muted-foreground">{fieldData.length} lahan terdaftar</p>
-          </div>
-          <Dialog>
-            <DialogTrigger render={<Button size="sm">+ Tambah Lahan</Button>} />
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Tambah Lahan Baru</DialogTitle>
-                <DialogDescription>
-                  Lengkapi data di bawah untuk mendaftarkan lahan baru.
-                </DialogDescription>
-              </DialogHeader>
+        <SectionHeader
+          title="Lahan saya"
+          description={`${fieldData.length} lahan terdaftar`}
+          actions={
+            <FormDialog
+              triggerLabel="Tambah lahan"
+              title="Tambah lahan baru"
+              description="Lengkapi data dan gambar batas lahan untuk mulai memantaunya."
+              icon={<Plus className="size-4" />}
+              className="sm:max-w-2xl"
+            >
               <LahanAddForm mandors={mandors} />
-            </DialogContent>
-          </Dialog>
-        </div>
+            </FormDialog>
+          }
+        />
 
         {/* Land Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {fieldData.map((field) => (
             <FieldsCard
               id={field.id}
@@ -174,7 +231,7 @@ const mandors = await prisma.user.findMany({
         </div>
       </div>
 
-    </div>
+    </PageContainer>
   )
 }
 

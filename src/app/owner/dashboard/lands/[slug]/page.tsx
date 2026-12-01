@@ -1,17 +1,7 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Trees, Scale, ClipboardList, MapPin, Pencil } from "lucide-react"
+import { Trees, Scale, ClipboardList, MapPin, Pencil, Plus } from "lucide-react"
 import { columns } from "./column"
-import { DataTable } from "./plants-table"
+import { PlantsDataTable } from "./plants-table"
 import prisma from "@/lib/prisma"
 import TaskList from "./task-list-card"
 import { getProduction, getTask } from "./action"
@@ -25,6 +15,9 @@ import { ProductionChart } from "./production-chart"
 import EditLandForm from "./edit-land-form"
 import { formatAreaDisplay } from "@/lib/definitions"
 import { notFound } from "next/navigation"
+import SummaryCard from "@/components/summaryCard"
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
+import { FormDialog } from "@/components/form-dialog"
 
 export default async function Lands({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -86,28 +79,23 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
   const AprrovalTasksCount = task.tasks?.filter((t) => t.status === 'on_approval').length || 0;
 
   return (
-    <div className="size-full p-6 flex flex-col gap-6">
-
-      {/* Page Header */}
-      <div className="flex flex-row items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-bold tracking-tight">{land?.landName ?? "Detail Lahan"}</h1>
-          <p className="text-muted-foreground text-sm flex items-center gap-1">
-            <MapPin className="h-4 w-4" />
-            {land?.locationAddress || "Alamat belum diisi"} &mdash; Mandor: <span className="font-medium">{land?.mandor?.fullName}</span>
-          </p>
-        </div>
-        <Dialog>
-          <DialogTrigger render={<Button variant="outline" size="sm" className="flex items-center gap-2 shrink-0">
-            <Pencil className="h-4 w-4" /> Edit Lahan
-          </Button>}>
-
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Edit Lahan</DialogTitle>
-              <DialogDescription>Perbarui informasi dan foto sampul lahan ini.</DialogDescription>
-            </DialogHeader>
+    <PageContainer>
+      <PageHeader
+        title={land.landName}
+        description={`Alamat: ${land.locationAddress || "belum diisi"}. Mandor: ${land.mandor?.fullName ?? "belum ditentukan"}.`}
+        breadcrumbs={[
+          { label: "Ringkasan", href: "/owner/dashboard" },
+          { label: land.landName },
+        ]}
+        icon={MapPin}
+        actions={
+          <FormDialog
+            triggerLabel="Edit lahan"
+            title="Edit lahan"
+            description="Perbarui informasi utama dan foto sampul lahan."
+            icon={<Pencil className="size-4" />}
+            className="sm:max-w-lg"
+          >
             <EditLandForm
               land={{
                 id: land.id,
@@ -119,132 +107,83 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
               }}
               mandors={mandors}
             />
-          </DialogContent>
-        </Dialog>
+          </FormDialog>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard label="Total luas lahan" value={formatAreaDisplay(land.areaSize)} icon={MapPin} />
+        <SummaryCard label="Tanaman aktif" value={activePlantsCount.toLocaleString("id-ID")} unit="pohon" icon={Trees} />
+        <SummaryCard label="Panen bulan ini" value={totalProductionThisMonth.toLocaleString("id-ID")} unit="Kg" icon={Scale} />
+        <SummaryCard label="Menunggu persetujuan" value={AprrovalTasksCount} unit="tugas" icon={ClipboardList} />
       </div>
 
-      {/* Cover Image Banner */}
-
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Luas Lahan</CardTitle>
-            <MapPin className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>TasksCount
-            <div className="text-2xl font-bold">{formatAreaDisplay(land?.areaSize || 0)}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tanaman Aktif</CardTitle>
-            <Trees className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{activePlantsCount} Pohon</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Panen Bulan Ini</CardTitle>
-            <Scale className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalProductionThisMonth} Kg</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Butuh Persetujuan</CardTitle>
-            <ClipboardList className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{AprrovalTasksCount} Tugas</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="info" className="w-full">
-        <TabsList className="bg-card w-full flex justify-start ">
-
-          <TabsTrigger value="task">Tasks</TabsTrigger>
-          <TabsTrigger value="plants">Plants</TabsTrigger>
-          <TabsTrigger value="production">Production</TabsTrigger>
-          <TabsTrigger value="logs">Treatment Logs</TabsTrigger>
+      <Tabs defaultValue="task" className="w-full flex-col">
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b">
+          <TabsTrigger value="task" className="flex-none px-3 py-2">Tugas</TabsTrigger>
+          <TabsTrigger value="plants" className="flex-none px-3 py-2">Tanaman</TabsTrigger>
+          <TabsTrigger value="production" className="flex-none px-3 py-2">Produksi</TabsTrigger>
+          <TabsTrigger value="logs" className="flex-none px-3 py-2">Perawatan</TabsTrigger>
         </TabsList>
 
-
-        <TabsContent value="task">
-          <div className="p-6 rounded-lg flex flex-col gap-3 bg-card mt-4 border shadow-sm">
-            <div className="flex flex-row justify-between size-full items-center">
-              <h2 className="text-2xl font-bold">Tasks</h2>
-              <Dialog>
-                <DialogTrigger render={<Button>+ New Task</Button>} />
-
-                <DialogContent >
-                  <DialogHeader>
-                    <DialogTitle>Tambah Lahan Baru</DialogTitle>
-                    <DialogDescription>
-                      Lengkapi data di bawah untuk membuat akun baru.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <AddTaskForm landId={slug}></AddTaskForm>
-                </DialogContent>
-              </Dialog>
-            </div>
+        <TabsContent value="task" className="mt-6 w-full">
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-4 ring-1 ring-border sm:p-6">
+            <SectionHeader
+              title="Tugas lahan"
+              description="Buat, pantau, dan setujui pekerjaan mandor."
+              actions={
+                <FormDialog triggerLabel="Tambah tugas" title="Tambah tugas" description="Buat pekerjaan baru untuk mandor di lahan ini." icon={<Plus className="size-4" />}>
+                  <AddTaskForm landId={slug} />
+                </FormDialog>
+              }
+            />
             <TaskList task={task} ></TaskList>
           </div>
         </TabsContent>
 
-        <TabsContent value="plants">
-          <div className="p-6 rounded-lg flex flex-col gap-6 bg-card mt-4 border shadow-sm">
-            <div className="flex flex-row justify-between size-full items-center">
-              <h2 className="text-2xl font-bold">Plants</h2>
-              <Dialog>
-                <DialogTrigger render={<Button>+ New Plants</Button>} />
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Plant</DialogTitle>
-                  </DialogHeader>
+        <TabsContent value="plants" className="mt-6 w-full">
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-4 ring-1 ring-border sm:p-6">
+            <SectionHeader
+              title="Tanaman"
+              description="Lihat distribusi dan daftar tanaman pada lahan."
+              actions={
+                <FormDialog triggerLabel="Tambah tanaman" title="Tambah tanaman" description="Daftarkan tanaman baru ke lahan ini." icon={<Plus className="size-4" />}>
                   <AddPlantForm landId={slug} />
-                </DialogContent>
-              </Dialog>
-            </div>
+                </FormDialog>
+              }
+            />
             <DensityMap plants={Plants.filter((p) => p.status === 'active')} land={land} />
-            <DataTable columns={columns} data={Plants} />
+            <PlantsDataTable columns={columns} data={Plants} />
           </div>
         </TabsContent>
 
-        <TabsContent value="production">
-          <div className="p-6 rounded-lg flex flex-col gap-6 bg-card mt-4 border shadow-sm">
-            <div className="flex flex-row justify-between size-full items-center">
-              <h2 className="text-2xl font-bold">Production</h2>
-              <Dialog>
-                <DialogTrigger render={<Button>+ New Production</Button>} />
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New production</DialogTitle>
-                  </DialogHeader>
+        <TabsContent value="production" className="mt-6 w-full">
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-4 ring-1 ring-border sm:p-6">
+            <SectionHeader
+              title="Produksi"
+              description="Pantau tren dan riwayat hasil panen lahan."
+              actions={
+                <FormDialog triggerLabel="Catat panen" title="Catat hasil panen" description="Masukkan berat dan tanggal hasil panen." icon={<Plus className="size-4" />}>
                   <AddProductionForm landId={slug} />
-                </DialogContent>
-              </Dialog>
-            </div>
+                </FormDialog>
+              }
+            />
             {production.harvest && <ProductionChart data={production.harvest} />}
-            <ProductionTable columns={productionColumns} data={production.harvest} />
+            <ProductionTable columns={productionColumns} data={production.harvest ?? []} />
           </div>
         </TabsContent>
 
-        <TabsContent value="logs">
-          <div className="p-6 rounded-lg flex flex-col gap-6 bg-card mt-4 border shadow-sm">
-            <div className="flex flex-row justify-between size-full items-center">
-              <h2 className="text-2xl font-bold">Treatment Logs</h2>
-            </div>
+        <TabsContent value="logs" className="mt-6 w-full">
+          <div className="flex flex-col gap-5 rounded-xl bg-card p-4 ring-1 ring-border sm:p-6">
+            <SectionHeader
+              title="Riwayat perawatan"
+              description="Catatan perawatan yang sudah dilakukan pada lahan ini."
+            />
             <TreatmentLogsTable columns={treatmentLogsColumns} data={land.treatmentLogs} />
           </div>
         </TabsContent>
 
       </Tabs >
-    </div>
+    </PageContainer>
   )
 }

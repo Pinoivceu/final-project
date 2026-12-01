@@ -43,7 +43,9 @@ export function ProductionLineChart({ data }: { data: HarvestData[] }) {
     return Array.from(years).sort((a, b) => b - a)
   }, [data])
 
-  const [selectedYear, setSelectedYear] = useState<string | null>("2026");
+  const [selectedYear, setSelectedYear] = useState<string>(() =>
+    availableYears[0]?.toString() ?? "all"
+  );
   // Filter data based on selected year
   const filteredData = useMemo(() => {
     if (selectedYear === "all") return data
@@ -79,8 +81,8 @@ export function ProductionLineChart({ data }: { data: HarvestData[] }) {
         </div>
         <div className="flex items-center px-6 py-4 sm:py-6 sm:border-l">
           <div className="flex flex-col gap-1.5 w-full sm:w-[150px]">
-            <label className="text-xs text-muted-foreground font-medium">Filter Tahun</label>
-            <Select value={selectedYear} onValueChange={(val) => setSelectedYear(val ?? "2026")}>
+            <label className="text-xs text-muted-foreground font-medium">Filter tahun</label>
+            <Select value={selectedYear} onValueChange={(val) => setSelectedYear(val ?? "all")}>
               <SelectTrigger className="h-8">
                 <SelectValue placeholder="Pilih Tahun" />
               </SelectTrigger>

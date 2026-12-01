@@ -9,13 +9,15 @@ import {
 } from "@/components/ui/sheet"
 import React from "react"
 import { Badge } from "@/components/ui/badge"
-import { Calendar, User, AlignLeft, Info, CheckCircle2, XCircle } from "lucide-react"
+import { Calendar, User, AlignLeft, Info, CheckCircle2, XCircle, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import type { TaskRow } from "@/lib/types"
 import { approveTask, rejectTask } from "@/app/owner/dashboard/lands/[slug]/action"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog"
 import { Textarea } from "./ui/textarea"
+import { StatusBadge, taskStatusMeta } from "@/components/status-badge"
+import Image from "next/image"
 
 export function TaskDetailSheet({
     task,
@@ -36,7 +38,7 @@ export function TaskDetailSheet({
             return
         }
 
-        toast.promise(rejectTask(task.id, reason), {
+        await toast.promise(rejectTask(task.id, reason), {
             loading: "Mengembalikan tugas ke pending...",
             success: () => {
                 setIsRejectDialogOpen(false) // Tutup dialog reject
@@ -54,11 +56,11 @@ export function TaskDetailSheet({
             // Jika approved, kita bisa set verifiedAt di server action
         };
 
-        toast.promise(approveTask(payload), {
-            loading: `Sedang memproses }...`,
+        await toast.promise(approveTask(payload), {
+            loading: "Menyetujui tugas...",
             success: () => {
                 onOpenChange(false); // Tutup sheet setelah berhasil
-                return `Tugas berhasil Selesaikan`;
+                return "Tugas berhasil disetujui.";
             },
             error: (err) => err.message || "Gagal memperbarui status tugas",
         });
@@ -66,10 +68,10 @@ export function TaskDetailSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="sm:max-w-md overflow-y-auto p-6 flex flex-col">
+            <SheetContent className="flex w-full flex-col overflow-y-auto p-4 sm:max-w-md sm:p-6">
                 <div className="flex-1">
                     <SheetHeader className="border-b pb-4">
-                        <Badge variant="outline" className="w-fit mb-2 capitalize">
+                            <Badge variant="outline" className="mb-2 w-fit">
                             {task.activityType}
                         </Badge>
                         <SheetTitle className="text-xl">{task.title}</SheetTitle>
@@ -81,15 +83,10 @@ export function TaskDetailSheet({
                     <div className="py-6 space-y-6">
                         {/* Status Section */}
                         <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border">
-                            <span className="text-sm font-medium">Status Saat Ini</span>
-                            <Badge className={
-                                task.status === "completed" ? "bg-green-600" :
-                                    task.status === "on_approval" ? "bg-yellow-500 text-white" :
-                                        task.status === "in_progress" ? "bg-blue-600" :
-                                            task.status === "rejected_by_mandor" ? "bg-red-600 text-white" : "bg-gray-500"
-                            }>
-                                {task.status === "rejected_by_mandor" ? "Ditolak Mandor" : task.status.replace("_", " ")}
-                            </Badge>
+                            <span className="text-sm font-medium">Status saat ini</span>
+                            <StatusBadge tone={taskStatusMeta[task.status]?.tone ?? "neutral"}>
+                                {taskStatusMeta[task.status]?.label ?? task.status}
+                            </StatusBadge>
                         </div>
 
                         {/* Info Utama */}
@@ -97,7 +94,7 @@ export function TaskDetailSheet({
                             <div className="flex gap-3">
                                 <AlignLeft className="size-5 text-muted-foreground shrink-0" />
                                 <div>
-                                    <p className="text-xs font-semibold uppercase text-muted-foreground">Deskripsi</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Deskripsi</p>
                                     <p className="text-sm leading-relaxed">{task.description || "Tidak ada deskripsi tambahan."}</p>
                                 </div>
                             </div>
@@ -105,7 +102,7 @@ export function TaskDetailSheet({
                             <div className="flex gap-3">
                                 <Calendar className="size-5 text-muted-foreground shrink-0" />
                                 <div>
-                                    <p className="text-xs font-semibold uppercase text-muted-foreground">Tenggat Waktu</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Tenggat waktu</p>
                                     <p className="text-sm">
                                         {task.dueDate ? new Date(task.dueDate).toLocaleDateString('id-ID', {
                                             day: 'numeric', month: 'long', year: 'numeric'
@@ -117,18 +114,26 @@ export function TaskDetailSheet({
                             <div className="flex gap-3">
                                 <User className="size-5 text-muted-foreground shrink-0" />
                                 <div>
-                                    <p className="text-xs font-semibold uppercase text-muted-foreground">Mandor Penanggung Jawab</p>
+                                    <p className="text-xs font-medium text-muted-foreground">Mandor penanggung jawab</p>
                                     <p className="text-sm font-medium">{task.mandor?.fullName}</p>
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3">
+                                <MapPin className="size-5 text-muted-foreground shrink-0" />
+                                <div>
+                                    <p className="text-xs font-medium text-muted-foreground">Lahan</p>
+                                    <p className="text-sm font-medium">{task.land?.landName ?? "-"}</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Alasan Penolakan Mandor */}
                         {task.status === "rejected_by_mandor" && task.rejectionReason && (
-                            <div className="flex items-start gap-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-400">
+                            <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/8 p-4 text-destructive">
                                 <XCircle className="size-5 shrink-0 mt-0.5" />
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-wide mb-1">Ditolak oleh Mandor</p>
+                                    <p className="text-xs font-medium">Ditolak oleh mandor</p>
                                     <p className="text-sm leading-relaxed">{task.rejectionReason}</p>
                                 </div>
                             </div>
@@ -137,7 +142,7 @@ export function TaskDetailSheet({
                         {/* Bukti Foto Hasil Kerja Mandor */}
                         {task.image && (
                             <div className="space-y-2 border-t pt-4">
-                                <p className="text-xs font-semibold uppercase text-muted-foreground">Bukti Foto Hasil Kerja</p>
+                                <p className="text-xs font-medium text-muted-foreground">Bukti foto hasil kerja</p>
                                 {(() => {
                                     let images: string[] = [];
                                     try {
@@ -153,21 +158,26 @@ export function TaskDetailSheet({
                                     return (
                                         <div className="grid grid-cols-2 gap-3">
                                             {images.map((imgUrl: string, idx: number) => (
-                                                <div
+                                                <a
                                                     key={idx}
-                                                    className="relative rounded-lg overflow-hidden border bg-muted aspect-video shadow-sm group cursor-pointer hover:border-primary transition-colors"
-                                                    onClick={() => window.open(imgUrl, "_blank")}
+                                                    href={imgUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="relative aspect-video overflow-hidden rounded-lg border bg-muted transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                                     title="Klik untuk membuka gambar penuh"
                                                 >
-                                                    <img
+                                                    <Image
                                                         src={imgUrl}
-                                                        alt={`Bukti Hasil Kerja ${idx + 1}`}
-                                                        className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-200"
+                                                        alt={`Bukti hasil kerja ${idx + 1}`}
+                                                        fill
+                                                        unoptimized
+                                                        sizes="(max-width: 640px) 45vw, 200px"
+                                                        className="object-cover"
                                                     />
-                                                    <div className="absolute bottom-2 left-2 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-mono">
+                                                    <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">
                                                         Foto #{idx + 1}
                                                     </div>
-                                                </div>
+                                                </a>
                                             ))}
                                         </div>
                                     );
@@ -179,9 +189,9 @@ export function TaskDetailSheet({
                         <div className="pt-6 border-t">
                             <div className="flex items-center gap-2 mb-3 text-muted-foreground">
                                 <Info className="size-4" />
-                                <h4 className="text-xs font-bold uppercase tracking-wider">Log Sistem</h4>
+                                <h4 className="text-xs font-medium">Log sistem</h4>
                             </div>
-                            <div className="text-[11px] text-muted-foreground space-y-1 bg-muted/20 p-2 rounded">
+                            <div className="space-y-1 rounded bg-muted/40 p-3 text-xs text-muted-foreground">
                                 <p>Dibuat pada: {new Date(task.createdAt).toLocaleString('id-ID')}</p>
                                 <p>ID Tugas: {task.id}</p>
                             </div>
@@ -195,21 +205,21 @@ export function TaskDetailSheet({
                         <div className="grid grid-cols-2 gap-3">
                             <Button
                                 variant="outline"
-                                className="w-full border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 gap-2"
+                                className="w-full gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 onClick={() => setIsRejectDialogOpen(true)} // Buka Dialog Reject
                             >
-                                <XCircle className="size-4" /> Tolak
+                                <XCircle className="size-4" /> Kembalikan
                             </Button>
                             <Button
-                                className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                                className="w-full gap-2"
                                 onClick={() => handleApprove()}
                             >
                                 <CheckCircle2 className="size-4" />
-                                Approve
+                                Setujui
                             </Button>
                         </div>
-                        <p className="text-[10px] text-center text-muted-foreground mt-3 italic">
-                            Aksi ini akan memperbarui status tugas secara permanen.
+                        <p className="mt-3 text-center text-xs text-muted-foreground">
+                            Persetujuan akan menandai tugas sebagai selesai.
                         </p>
                     </div>
                 )}
@@ -217,8 +227,8 @@ export function TaskDetailSheet({
             <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
                 <DialogContent className="sm:max-w-106.25">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-red-600">
-                            <XCircle className="size-5" /> Tolak Pengerjaan
+                        <DialogTitle className="flex items-center gap-2 text-destructive">
+                            <XCircle className="size-5" /> Kembalikan pengerjaan
                         </DialogTitle>
                         <DialogDescription>
                             Berikan alasan mengapa tugas ini dikembalikan ke status pending untuk dikerjakan ulang.
@@ -243,7 +253,7 @@ export function TaskDetailSheet({
                             onClick={handleConfirmReject}
                             disabled={!reason.trim()}
                         >
-                            Kirim & Reset ke Pending
+                            Kembalikan tugas
                         </Button>
                     </DialogFooter>
                 </DialogContent>

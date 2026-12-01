@@ -1,5 +1,7 @@
 import prisma from "@/lib/prisma"
 import GlobalMapWrapper, { GlobalMapLand } from "./global-map-wrapper"
+import { Map as MapIcon } from "lucide-react"
+import { PageContainer, PageHeader } from "@/components/page"
 
 export default async function MapsPage() {
   const today = new Date();
@@ -61,16 +63,15 @@ export default async function MapsPage() {
   });
 
   return (
-    <div className="size-full bg-background flex flex-col gap-6 p-6 lg:p-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Peta Global</h1>
-        <p className="text-muted-foreground text-sm">
-          Pantau seluruh aset lahan Anda dalam satu peta terpadu. Gunakan opsi layer untuk menganalisis kepadatan dan produktivitas secara geografis.
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Peta global"
+        description="Pantau seluruh lahan dan bandingkan kepadatan serta produktivitasnya."
+        icon={MapIcon}
+      />
       
       {/* Map Container */}
       <GlobalMapWrapper lands={mapData} />
-    </div>
+    </PageContainer>
   )
 }

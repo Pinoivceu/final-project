@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { MapIcon, CheckCircle2 } from "lucide-react"
+import { useFormDialog } from "@/components/form-dialog"
 
 
 // Asumsi mandorData dioper dari parent atau di-fetch
@@ -35,6 +36,7 @@ type LandFormValues = {
 }
 
 export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
+  const { close } = useFormDialog()
 
   const form = useForm<LandFormValues>({
     defaultValues: {
@@ -55,17 +57,17 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
   const onSubmit = async (values: LandFormValues) => {
 
 
-    toast.promise(createLahan(values), {
+    await toast.promise(createLahan(values), {
       loading: "Menyimpan data lahan...",
       success: () => {
         form.reset()
+        close()
         return "Lahan berhasil ditambahkan!"
       },
       error: (err) => {
         // Ambil pesan error-nya saja, jangan dibungkus 'new Error' lagi
         return err.message || "Terjadi kesalahan saat menyimpan";
       },
-      position: "top-right"
     })
   }
 
@@ -155,9 +157,9 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
           <FieldLabel>Area Lahan</FieldLabel>
 
           {/* 2. RENDER DIALOG UNTUK PETA */}
-          <div className="p-3 border bo rounded-md mb-4">
-            <p className="text-sm ">
-              Estimasi Luas Area: <strong>{form.watch("luas").toFixed(2)} m²</strong>
+          <div className="mb-4 rounded-lg bg-muted/50 p-3 ring-1 ring-border">
+            <p className="text-sm">
+              Estimasi luas area: <strong className="tabular-nums">{form.watch("luas").toFixed(2)} m²</strong>
             </p>
           </div>
           <Dialog>
@@ -172,7 +174,7 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
                   <MapIcon className="size-4" />
                   {currentPolygon ? "Ubah Area Lahan" : "Gambar Area di Peta"}
                 </div>
-                {Boolean(currentPolygon) && <CheckCircle2 className="size-4 text-green-600" />}
+                {Boolean(currentPolygon) && <CheckCircle2 className="size-4 text-success" />}
               </Button>
             )} />
 
@@ -190,18 +192,13 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
                       form.setValue("luas", area);
                   }}
                 />
-                <p className="text-[10px] text-muted-foreground mt-2 italic">
-                  * Gunakan alat di kiri atas peta. Klik titik demi titik dan tutup di titik awal untuk membentuk polygon.
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  Gunakan alat di kiri atas peta. Klik titik demi titik, lalu tutup di titik awal untuk membentuk area.
                 </p>
               </div>
 
               <div className="flex justify-end">
-                <Button type="button" onClick={() => {
-                  // Tombol ini hanya untuk menutup dialog karena data sudah masuk via onSave
-                  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-                }}>
-                  Simpan Koordinat
-                </Button>
+                <DialogClose render={<Button type="button">Simpan koordinat</Button>} />
               </div>
             </DialogContent>
           </Dialog>
@@ -213,7 +210,7 @@ export function LahanAddForm({ mandors }: { mandors: Mandor[] }) {
         <DialogClose render={(props) => (
           <Button {...props} variant="outline" type="button">Batal</Button>
         )} />
-        <Button type="submit">Simpan Lahan</Button>
+        <Button type="submit">Simpan lahan</Button>
       </div>
     </form>
   )

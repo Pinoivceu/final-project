@@ -3,8 +3,9 @@ import { decrypt } from "@/lib/session"
 import { cookies } from "next/headers"
 import { formatAreaDisplay } from "@/lib/definitions"
 import SummaryCard from "@/components/summaryCard"
-import { CalendarClock } from "lucide-react"
+import { CircleCheck, ClipboardList, Map, Package, Scale, Trees } from "lucide-react"
 import { DashboardTasks } from "./dashboard-tasks"
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
 
 
 
@@ -64,45 +65,45 @@ export default async function MandorDashboard() {
     const summaryStats = [
         {
             id: 1,
-            label: "Luas Lahan",
+            label: "Luas lahan",
             value: land ? formatAreaDisplay(land.areaSize) : "-",
             unit: "",
-            iconEmoji: "🗺️"
+            icon: Map
         },
         {
             id: 2,
-            label: "Tanaman Aktif",
-            value: activePlants,
-            unit: `/ ${totalPlants} Pohon`,
-            iconEmoji: "🌳"
+            label: "Tanaman aktif",
+            value: activePlants.toLocaleString("id-ID"),
+            unit: `dari ${totalPlants.toLocaleString("id-ID")} pohon`,
+            icon: Trees
         },
         {
             id: 3,
-            label: `Panen (${currentYear})`,
+            label: `Panen ${currentYear}`,
             value: harvestThisYear.toLocaleString("id-ID"),
             unit: "Kg",
-            iconEmoji: "⚖️"
+            icon: Scale
         },
         {
             id: 4,
-            label: "Total Panen",
+            label: "Total panen",
             value: totalHarvest.toLocaleString("id-ID"),
             unit: "Kg",
-            iconEmoji: "📦"
+            icon: Package
         },
         {
             id: 5,
-            label: "Tugas Tertunda",
+            label: "Tugas tertunda",
             value: pendingCount,
-            unit: "Tugas",
-            iconEmoji: "📋"
+            unit: "tugas",
+            icon: ClipboardList
         },
         {
             id: 6,
-            label: "Menunggu Approval",
+            label: "Menunggu persetujuan",
             value: onApprovalCount,
-            unit: "Tugas",
-            iconEmoji: "✅"
+            unit: "tugas",
+            icon: CircleCheck
         },
     ]
 
@@ -114,25 +115,21 @@ export default async function MandorDashboard() {
                 hour < 18 ? "Selamat Sore" : "Selamat Malam"
 
     return (
-        <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8">
-
-            {/* Page Header */}
-            <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium text-muted-foreground">{greeting} 👋</p>
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                    {mandor?.fullName ?? "Mandor"}
-                </h1>
-                <p className="text-muted-foreground text-sm">
-                    {land
-                        ? `Anda mengelola lahan "${land.landName}"`
-                        : "Belum ada lahan yang ditugaskan."}
-                </p>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title={mandor?.fullName ?? "Ringkasan mandor"}
+                description={`${greeting}. ${land
+                    ? `Anda mengelola lahan ${land.landName}.`
+                    : "Belum ada lahan yang ditugaskan."}`}
+            />
 
             {/* Summary Cards */}
             <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold text-foreground">Ringkasan Lahan</h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <SectionHeader
+                    title="Ringkasan lahan"
+                    description="Kondisi tanaman, panen, dan tugas Anda saat ini."
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {summaryStats.map((item) => (
                         <SummaryCard key={item.id} {...item} />
                     ))}
@@ -141,13 +138,13 @@ export default async function MandorDashboard() {
 
             {/* Task Priority Section */}
             <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-2">
-                    <CalendarClock className="size-5 text-muted-foreground" />
-                    <h2 className="text-lg font-semibold text-foreground">Tugas Mendesak</h2>
-                </div>
+                <SectionHeader
+                    title="Tugas mendesak"
+                    description="Pekerjaan yang perlu ditangani lebih dahulu."
+                />
                 <DashboardTasks tasks={tasks} />
             </div>
 
-        </div>
+        </PageContainer>
     )
 }

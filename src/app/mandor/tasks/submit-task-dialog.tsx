@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { UploadCloud, Loader2, Image as ImageIcon, X } from "lucide-react"
 import { toast } from "sonner"
 import { submitTask } from "./action"
+import Image from "next/image"
 
 export function SubmitTaskDialog({
     taskId,
@@ -102,16 +103,15 @@ export function SubmitTaskDialog({
             const imageUrls = await Promise.all(uploadPromises)
 
             // 2. Submit Task with JSON stringified imageUrls
-            toast.loading("Mengajukan tugas ke owner...", { id: toastId })
+            toast.loading("Mengajukan tugas ke pemilik...", { id: toastId })
             const result = await submitTask(taskId, JSON.stringify(imageUrls))
 
-            if (result.success) {
-                toast.success("Tugas berhasil diajukan untuk persetujuan!", { id: toastId })
-                setFiles([])
-                setPreviews([])
-                onOpenChange(false)
-                if (onSuccess) onSuccess()
-            }
+            if (!result.success) throw new Error("Gagal mengajukan tugas.")
+            toast.success("Tugas berhasil diajukan untuk persetujuan.", { id: toastId })
+            setFiles([])
+            setPreviews([])
+            onOpenChange(false)
+            if (onSuccess) onSuccess()
         } catch (error: unknown) {
             console.error("SUBMIT_TASK_WITH_IMAGES_ERROR:", error)
             toast.error(error instanceof Error ? error.message : "Terjadi kesalahan saat mengajukan tugas.", { id: toastId })
@@ -133,11 +133,11 @@ export function SubmitTaskDialog({
             <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col p-6 overflow-hidden">
                 <DialogHeader className="pb-2 border-b">
                     <DialogTitle className="flex items-center gap-2 text-xl font-bold tracking-tight">
-                        <UploadCloud className="size-5 text-primary animate-bounce shrink-0" />
-                        Kirim Hasil Kerja (Banyak Foto)
+                        <UploadCloud className="size-5 shrink-0 text-primary" />
+                        Kirim hasil kerja
                     </DialogTitle>
-                    <DialogDescription className="text-xs">
-                        Unggah satu atau beberapa foto bukti hasil kerja Anda untuk ditinjau oleh Owner.
+                    <DialogDescription className="text-sm">
+                        Unggah satu atau beberapa foto bukti hasil kerja untuk ditinjau pemilik.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -150,8 +150,8 @@ export function SubmitTaskDialog({
                                 <p className="text-xs font-semibold text-foreground">
                                     Klik untuk tambah foto-foto hasil pengerjaan
                                 </p>
-                                <p className="text-[10px] text-muted-foreground">
-                                    PNG, JPG atau JPEG (Maksimal 5MB/file)
+                                <p className="text-xs text-muted-foreground">
+                                    PNG, JPG, atau JPEG, maksimal 5 MB per file
                                 </p>
                             </div>
                             <Input
@@ -174,10 +174,12 @@ export function SubmitTaskDialog({
                             <div className="grid grid-cols-2 gap-3">
                                 {previews.map((previewUrl, index) => (
                                     <div key={index} className="relative rounded-xl overflow-hidden border bg-muted aspect-video flex items-center justify-center group shadow-sm">
-                                        <img
+                                        <Image
                                             src={previewUrl}
                                             alt={`Pratinjau Hasil Kerja ${index + 1}`}
-                                            className="w-full h-full object-cover"
+                                            fill
+                                            unoptimized
+                                            className="object-cover"
                                         />
                                         {!isSubmitting && (
                                             <Button
@@ -190,7 +192,7 @@ export function SubmitTaskDialog({
                                                 <X className="size-3.5" />
                                             </Button>
                                         )}
-                                        <div className="absolute bottom-2 left-2 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-mono">
+                                        <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">
                                             #{index + 1}
                                         </div>
                                     </div>
@@ -218,12 +220,12 @@ export function SubmitTaskDialog({
                         {isSubmitting ? (
                             <>
                                 <Loader2 className="size-4 animate-spin" />
-                                Memproses ({files.length} foto)...
+                                Memproses {files.length} foto...
                             </>
                         ) : (
                             <>
                                 <ImageIcon className="size-4" />
-                                Kirim {files.length > 0 ? `(${files.length} Foto)` : ""} & Ajukan
+                                Kirim {files.length > 0 ? `${files.length} foto` : ""}
                             </>
                         )}
                     </Button>

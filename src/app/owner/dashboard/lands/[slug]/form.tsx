@@ -12,6 +12,7 @@ import { ClipboardList, NotebookPen, Save, Scale } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea"
 import { Sprout, MapPin } from "lucide-react"
 import type { TaskRow } from "@/lib/types"
+import { useFormDialog } from "@/components/form-dialog"
 
 type TaskFormValues = {
   id?: number
@@ -40,6 +41,7 @@ type HarvestFormValues = {
 }
 
 export function AddTaskForm({ landId }: { landId: string }) {
+  const { close } = useFormDialog()
 
   const form = useForm<TaskFormValues>({
     defaultValues: {
@@ -52,16 +54,16 @@ export function AddTaskForm({ landId }: { landId: string }) {
   })
 
   const onSubmit = async (values: TaskFormValues) => {
-    toast.promise(createTask(values), {
+    await toast.promise(createTask(values), {
       loading: "Membuat tugas baru...",
       success: () => {
         form.reset()
+        close()
         return "Tugas berhasil ditambahkan!"
       },
       error: (err) => {
         return err.message || "Terjadi kesalahan saat menyimpan tugas";
       },
-      position: "top-right"
     })
   }
 
@@ -75,7 +77,7 @@ export function AddTaskForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="title">Judul Tugas</FieldLabel>
+              <FieldLabel htmlFor="title">Judul tugas</FieldLabel>
               <Input {...field} id="title" placeholder="Contoh: Pemupukan NPK" />
             </Field>
           )}
@@ -87,7 +89,7 @@ export function AddTaskForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="activityType">Tipe Aktivitas</FieldLabel>
+              <FieldLabel htmlFor="activityType">Jenis aktivitas</FieldLabel>
               <Select onValueChange={field.onChange} value={field.value ?? ""}>
                 <SelectTrigger id="activityType">
                   <SelectValue placeholder="Pilih jenis pekerjaan" />
@@ -109,7 +111,7 @@ export function AddTaskForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="dueDate">Batas Waktu</FieldLabel>
+              <FieldLabel htmlFor="dueDate">Batas waktu</FieldLabel>
               <div className="relative">
                 <Input {...field} id="dueDate" type="date" className="block w-full" />
               </div>
@@ -123,7 +125,7 @@ export function AddTaskForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="description">Instruksi / Deskripsi</FieldLabel>
+              <FieldLabel htmlFor="description">Instruksi atau deskripsi</FieldLabel>
               <Textarea
                 {...field}
                 id="description"
@@ -149,6 +151,7 @@ export function AddTaskForm({ landId }: { landId: string }) {
 }
 
 export function AddPlantForm({ landId }: { landId: string }) {
+  const { close } = useFormDialog()
 
   const form = useForm<PlantFormValues>({
     defaultValues: {
@@ -172,16 +175,16 @@ export function AddPlantForm({ landId }: { landId: string }) {
       }
     }
 
-    toast.promise(createPlant(payload), {
+    await toast.promise(createPlant(payload), {
       loading: "Menanam tanaman baru...",
       success: () => {
         form.reset()
+        close()
         return "Tanaman berhasil ditambahkan ke lahan!"
       },
       error: (err) => {
         return err.message || "Terjadi kesalahan saat menyimpan data tanaman";
       },
-      position: "top-right"
     })
   }
 
@@ -195,7 +198,7 @@ export function AddPlantForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="variety">Varietas / Jenis Tanaman</FieldLabel>
+              <FieldLabel htmlFor="variety">Varietas tanaman</FieldLabel>
               <Select onValueChange={field.onChange} value={field.value ?? ""}>
                 <SelectTrigger id="variety">
                   <SelectValue placeholder="Pilih varietas tanaman" />
@@ -210,7 +213,7 @@ export function AddPlantForm({ landId }: { landId: string }) {
         />
 
         {/* Koordinat Lokasi */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Controller
             name="lat"
             control={form.control}
@@ -240,8 +243,8 @@ export function AddPlantForm({ landId }: { landId: string }) {
           />
         </div>
 
-        <p className="text-[10px] text-muted-foreground italic">
-          * Masukkan koordinat spesifik tanaman untuk pemetaan yang akurat.
+        <p className="text-xs leading-5 text-muted-foreground">
+          Koordinat bersifat opsional dan membantu pemetaan tanaman.
         </p>
 
       </FieldGroup>
@@ -261,6 +264,7 @@ export function AddPlantForm({ landId }: { landId: string }) {
 }
 
 export function AddProductionForm({ landId }: { landId: string }) {
+  const { close } = useFormDialog()
 
   const form = useForm<HarvestFormValues>({
     defaultValues: {
@@ -279,16 +283,16 @@ export function AddProductionForm({ landId }: { landId: string }) {
       harvestDate: values.harvestDate ? new Date(values.harvestDate) : new Date(),
     }
 
-    toast.promise(createHarvest(payload), {
+    await toast.promise(createHarvest(payload), {
       loading: "Mencatat hasil panen...",
       success: () => {
         form.reset()
+        close()
         return "Data produksi berhasil dicatat!"
       },
       error: (err) => {
         return err.message || "Gagal mencatat hasil produksi";
       },
-      position: "top-right"
     })
 
 
@@ -305,7 +309,7 @@ export function AddProductionForm({ landId }: { landId: string }) {
           rules={{ required: "Berat wajib diisi" }}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="totalWeight">Total Hasil Panen (Kilogram)</FieldLabel>
+              <FieldLabel htmlFor="totalWeight">Total hasil panen (Kg)</FieldLabel>
               <div className="relative">
                 <Input
                   {...field}
@@ -331,7 +335,7 @@ export function AddProductionForm({ landId }: { landId: string }) {
             rules={{ required: "Tanggal wajib diisi" }}
             render={({ field }) => (
                 <Field>
-                    <FieldLabel htmlFor="harvestDate">Tanggal Panen</FieldLabel>
+                    <FieldLabel htmlFor="harvestDate">Tanggal panen</FieldLabel>
                     <Input {...field} id="harvestDate" type="date" />
                 </Field>
             )}
@@ -343,7 +347,7 @@ export function AddProductionForm({ landId }: { landId: string }) {
             control={form.control}
             render={({ field }) => (
                 <Field>
-                    <FieldLabel htmlFor="variety">Varietas (Opsional)</FieldLabel>
+                    <FieldLabel htmlFor="variety">Varietas (opsional)</FieldLabel>
                     <Select onValueChange={field.onChange} value={field.value ?? ""}>
                         <SelectTrigger id="variety">
                             <SelectValue placeholder="Pilih varietas (opsional)" />
@@ -363,7 +367,7 @@ export function AddProductionForm({ landId }: { landId: string }) {
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="notes">Catatan Produksi (Opsional)</FieldLabel>
+              <FieldLabel htmlFor="notes">Catatan produksi (opsional)</FieldLabel>
               <div className="relative">
                 <Textarea
                   {...field}
@@ -406,7 +410,7 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
   })
 
   const onSubmit = async (values: TaskFormValues) => {
-    toast.promise(updateTask(values), {
+    await toast.promise(updateTask(values), {
       loading: "Memperbarui tugas...",
       success: () => {
         onSuccess();
@@ -427,22 +431,22 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
           rules={{ required: "Judul wajib diisi" }}
           render={({ field }) => (
             <Field>
-              <FieldLabel>Judul Tugas</FieldLabel>
-              <Input {...field} />
+              <FieldLabel htmlFor="edit-task-title">Judul tugas</FieldLabel>
+              <Input {...field} id="edit-task-title" />
             </Field>
           )}
         />
 
         {/* Tipe & Status dalam satu baris */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Controller
             name="activityType"
             control={form.control}
             render={({ field }) => (
               <Field>
-                <FieldLabel>Tipe Aktivitas</FieldLabel>
+                <FieldLabel htmlFor="edit-task-activity">Jenis aktivitas</FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-task-activity">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -461,16 +465,16 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
             control={form.control}
             render={({ field }) => (
               <Field>
-                <FieldLabel>Status</FieldLabel>
+                <FieldLabel htmlFor="edit-task-status">Status</FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-task-status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="on_approval">On Approval</SelectItem>
-                    <SelectItem value="rejected_by_mandor">Ditolak Mandor</SelectItem>
+                    <SelectItem value="pending">Menunggu</SelectItem>
+                    <SelectItem value="in_progress">Dikerjakan</SelectItem>
+                    <SelectItem value="on_approval">Menunggu persetujuan</SelectItem>
+                    <SelectItem value="rejected_by_mandor">Ditolak mandor</SelectItem>
                     <SelectItem value="completed">Selesai</SelectItem>
                   </SelectContent>
                 </Select>
@@ -485,8 +489,8 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel>Batas Waktu</FieldLabel>
-              <Input {...field} type="date" />
+              <FieldLabel htmlFor="edit-task-due-date">Batas waktu</FieldLabel>
+              <Input {...field} id="edit-task-due-date" type="date" />
             </Field>
           )}
         />
@@ -497,8 +501,8 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel>Deskripsi</FieldLabel>
-              <Textarea {...field} rows={3} placeholder="Instruksi tugas..." />
+              <FieldLabel htmlFor="edit-task-description">Deskripsi</FieldLabel>
+              <Textarea {...field} id="edit-task-description" rows={3} placeholder="Instruksi tugas..." />
             </Field>
           )}
         />
@@ -507,7 +511,7 @@ export function EditTaskForm({ task, onSuccess }: { task: TaskRow; onSuccess: ()
       <div className="flex justify-end gap-3 pt-4 border-t">
         <Button type="submit" className="w-full gap-2 bg-primary">
           <Save className="size-4" />
-          Simpan Perubahan
+          Simpan perubahan
         </Button>
       </div>
     </form>

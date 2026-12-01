@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { Scale } from "lucide-react"
 import { ProductionLineChart } from "./production-chart"
 import { ProductionTable } from "./production-table"
+import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
 
 
 export default async function MandorProductionPage() {
@@ -30,29 +31,19 @@ export default async function MandorProductionPage() {
 
 
     return (
-        <div className="size-full bg-background flex flex-col gap-8 p-6 lg:p-8">
+        <PageContainer>
+            <PageHeader
+                title="Produksi"
+                description={land
+                    ? `${harvests.length} catatan panen di ${land.landName}.`
+                    : "Belum ada lahan yang ditugaskan."}
+                icon={Scale}
+            />
 
-            {/* Header */}
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <Scale className="size-7 text-foreground" />
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Produksi</h1>
-                </div>
-                <p className="text-muted-foreground text-sm">
-                    {land
-                        ? `Lahan: ${land.landName} — ${harvests.length} entri panen tercatat`
-                        : "Belum ada lahan yang ditugaskan."}
-                </p>
-            </div>
-
-
-
-            {/* Line Chart */}
             <ProductionLineChart data={harvests} />
 
-            {/* Table */}
-            <div className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold text-foreground">Riwayat Panen</h2>
+            <div className="flex flex-col gap-4">
+                <SectionHeader title="Riwayat panen" description="Semua catatan produksi lahan Anda." />
                 {land ? (
                     <ProductionTable data={harvests} landId={land.id} />
                 ) : (
@@ -60,6 +51,6 @@ export default async function MandorProductionPage() {
                 )}
             </div>
 
-        </div>
+        </PageContainer>
     )
 }

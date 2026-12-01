@@ -1,46 +1,52 @@
-import type { ReactNode } from "react"
+import type { ComponentType, ReactNode } from "react"
+
+import { cn } from "@/lib/utils"
 
 export interface SummaryCardProps {
     id?: string | number;
     value: ReactNode;
     unit?: string;
     label: string;
-    iconEmoji: string;
+    icon: ComponentType<{ className?: string }>;
     trend?: string;
     trendPositive?: boolean;
+    className?: string;
 }
 
 export default function SummaryCard({
     value,
     unit,
     label,
-    iconEmoji,
+    icon: Icon,
     trend,
     trendPositive,
+    className,
 }: SummaryCardProps) {
     return (
-        <div className="rounded-xl border bg-card p-5 flex flex-col gap-3 transition-all hover:shadow-md hover:border-border/80">
+        <div className={cn("flex min-h-32 flex-col justify-between gap-4 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5", className)}>
             {/* Header: Icon & Label */}
-            <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-muted-foreground">{label}</p>
-                <span className="text-2xl" role="img" aria-label={label}>{iconEmoji}</span>
+            <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-medium leading-5 text-muted-foreground">{label}</p>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/8 text-primary">
+                    <Icon className="size-4" />
+                </span>
             </div>
 
             {/* Value */}
             <div className="flex items-end justify-between gap-2">
-                <p className="text-2xl font-bold tracking-tight text-foreground">
+                <p className="text-2xl font-semibold tracking-[-0.02em] text-foreground tabular-nums sm:text-3xl">
                     {value}
                     {unit && (
-                        <span className="text-base font-semibold text-muted-foreground ml-1.5">{unit}</span>
+                        <span className="ml-1.5 text-sm font-normal text-muted-foreground">{unit}</span>
                     )}
                 </p>
 
                 {/* Optional trend badge */}
                 {trend && (
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                         trendPositive
-                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
-                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
+                            ? "bg-success/10 text-success"
+                            : "bg-destructive/10 text-destructive"
                     }`}>
                         {trend}
                     </span>

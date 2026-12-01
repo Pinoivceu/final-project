@@ -17,7 +17,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, Edit, Trash2, CheckCircle2, Clock, XCircle, Loader2, AlertTriangle } from "lucide-react"
+import { MoreHorizontal, Edit, Trash2, CheckCircle2, Clock, XCircle, Play, AlertTriangle } from "lucide-react"
 import React from "react"
 import { toast } from "sonner"
 import { deleteTask } from "./action"
@@ -25,31 +25,29 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { TaskDetailSheet } from "@/components/sheet-task"
 import { EditTaskForm } from "./form"
 import type { TaskRow } from "@/lib/types"
+import { StatusBadge, taskStatusMeta } from "@/components/status-badge"
+import Image from "next/image"
 
 type TaskListData = {
     success: boolean
     tasks: TaskRow[]
 }
 
-const STATUS_CONFIG: Record<string, { label: string, color: string, icon: React.ReactNode }> = {
+const STATUS_CONFIG: Record<string, { label: string, icon: React.ReactNode }> = {
     pending: {
         label: "Menunggu",
-        color: "text-gray-500 dark:text-gray-400",
         icon: <Clock className="size-4" />
     },
     in_progress: {
         label: "Dikerjakan",
-        color: "text-blue-600 dark:text-blue-400",
-        icon: <Loader2 className="size-4 animate-spin" />
+        icon: <Play className="size-4" />
     },
     rejected_by_mandor: {
         label: "Ditolak Mandor",
-        color: "text-red-600 dark:text-red-400",
         icon: <XCircle className="size-4" />
     },
     completed: {
         label: "Selesai",
-        color: "text-green-600 dark:text-green-400",
         icon: <CheckCircle2 className="size-4" />
     }
 }
@@ -57,8 +55,8 @@ const STATUS_CONFIG: Record<string, { label: string, color: string, icon: React.
 export default function TaskList({ task }: { task: TaskListData }) {
     if (!task || !task.success || !task.tasks || task.tasks.length === 0) {
         return (
-            <div className="text-center py-20 border-2 border-dashed rounded-xl text-muted-foreground">
-                Tidak ada tugas untuk lahan ini.
+            <div className="rounded-xl border border-dashed bg-muted/30 px-6 py-14 text-center text-sm text-muted-foreground">
+                Belum ada tugas untuk lahan ini.
             </div>
         );
     }
@@ -75,9 +73,9 @@ export default function TaskList({ task }: { task: TaskListData }) {
             {/* SECTION 1: NEEDS APPROVAL (ROW) */}
             <section className="space-y-4">
                 <div className="flex items-center gap-2 px-1">
-                    <CheckCircle2 className="size-5 text-yellow-600" />
+                    <CheckCircle2 className="size-5 text-warning" />
                     <h2 className="text-lg font-bold tracking-tight">Butuh Persetujuan</h2>
-                    <span className="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full text-xs font-bold">
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
                         {approvalTasks.length}
                     </span>
                 </div>
@@ -88,8 +86,8 @@ export default function TaskList({ task }: { task: TaskListData }) {
                             <TaskCard key={item.id} item={item} className="min-w-75 border-l-4 border-l-yellow-500" />
                         ))
                     ) : (
-                        <div className="w-full py-10 bg-muted/30 rounded-xl border border-dashed text-center text-sm text-muted-foreground italic">
-                            Semua tugas sudah di-approve.
+                        <div className="w-full rounded-xl border border-dashed bg-muted/30 py-10 text-center text-sm text-muted-foreground">
+                            Tidak ada tugas yang menunggu persetujuan.
                         </div>
                     )}
                 </div>
@@ -105,7 +103,7 @@ export default function TaskList({ task }: { task: TaskListData }) {
                     return (
                         <div key={statusName} className="flex flex-col gap-4">
                             <div className="flex items-center justify-between border-b pb-2">
-                                <h3 className={`text-sm font-bold uppercase tracking-widest ${STATUS_CONFIG[statusName]?.color || "text-primary"} flex items-center gap-2`}>
+                                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
                                     {STATUS_CONFIG[statusName]?.icon || <Clock className="size-4" />}
                                     {STATUS_CONFIG[statusName]?.label || statusName.replace("_", " ")}
                                 </h3>
@@ -120,7 +118,7 @@ export default function TaskList({ task }: { task: TaskListData }) {
                                         <TaskCard key={item.id} item={item} />
                                     ))
                                 ) : (
-                                    <p className="text-xs text-center text-muted-foreground italic border-2 border-dashed rounded-lg py-12">
+                                    <p className="rounded-lg border border-dashed py-12 text-center text-xs text-muted-foreground">
                                         Kosong
                                     </p>
                                 )}
@@ -159,7 +157,7 @@ function TaskCard({ item, className }: { item: TaskRow; className?: string }) {
     const borderClass = item.status === "rejected_by_mandor" ? "border-l-4 border-l-red-500" : "";
 
     return (
-        <Card onClick={() => handleOpenDetail(item)} className={`shadow-sm group relative hover:shadow-md transition-shadow cursor-pointer ${borderClass} ${className}`}>
+        <Card className={`relative bg-card shadow-none ring-border transition-colors hover:ring-primary/30 ${borderClass} ${className}`}>
             {/* Dropdown Menu di pojok kanan atas */}
             <div onClick={(e) => e.stopPropagation()} className="absolute top-2 right-2">
                 <DropdownMenu>
@@ -206,7 +204,7 @@ function TaskCard({ item, className }: { item: TaskRow; className?: string }) {
                                     setShowDeleteDialog(false);
                                 }}
                             >
-                                Delete
+                                Hapus
                             </Button>
                         </div>
                     </DialogContent>
@@ -229,42 +227,50 @@ function TaskCard({ item, className }: { item: TaskRow; className?: string }) {
 
             <CardHeader className="p-4 pb-2">
                 {item.status === "rejected_by_mandor" && item.rejectionReason && (
-                    <div className="mb-2 flex items-start gap-1.5 text-[11px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-2.5 text-red-700 dark:text-red-400 leading-normal">
+                    <div className="mb-2 flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/8 p-3 text-xs leading-5 text-destructive">
                         <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
                         <span><b>Ditolak Mandor:</b> {item.rejectionReason}</span>
                     </div>
                 )}
-                <CardTitle className="text-md pr-6 leading-tight">
+                <CardTitle className="pr-6 text-base leading-tight">
                     {item.title}
                 </CardTitle>
+                <StatusBadge tone={taskStatusMeta[item.status]?.tone ?? "neutral"} className="mt-2">
+                    {taskStatusMeta[item.status]?.label ?? item.status}
+                </StatusBadge>
             </CardHeader>
             <CardContent className="p-4 pt-0 pb-3">
-                <p className="text-xs text-gray-600 line-clamp-2">
-                    {item.description || "No description."}
+                <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {item.description || "Tidak ada deskripsi tambahan."}
                 </p>
             </CardContent>
             <CardFooter className="p-4 pt-0 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-full bg-gray-200 overflow-hidden shrink-0 border border-white shadow-sm">
+                    <div className="size-6 shrink-0 overflow-hidden rounded-full border bg-muted">
                         {item.mandor?.image ? (
-                            <img src={item.mandor.image} alt="mandor" className="h-full w-full object-cover" />
+                            <Image src={item.mandor.image} alt={item.mandor.fullName} width={24} height={24} className="size-full object-cover" />
                         ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[8px] bg-green-100 text-green-700 font-bold uppercase">
+                            <div className="flex h-full w-full items-center justify-center bg-primary/10 text-xs font-medium text-primary">
                                 {item.mandor?.fullName?.charAt(0)}
                             </div>
                         )}
                     </div>
-                    <span className="text-[10px] font-medium text-gray-500 truncate max-w-25">
+                    <span className="max-w-32 truncate text-xs font-medium text-muted-foreground">
                         {item.mandor?.fullName}
                     </span>
                 </div>
 
                 {item.dueDate && (
-                    <span className="text-[9px] text-muted-foreground">
-                        Due: {new Date(item.dueDate).toLocaleDateString()}
+                    <span className="text-xs text-muted-foreground">
+                        {new Date(item.dueDate).toLocaleDateString("id-ID")}
                     </span>
                 )}
             </CardFooter>
+            <div className="px-4 pb-4">
+                <Button variant="outline" size="sm" className="w-full" onClick={() => handleOpenDetail(item)}>
+                    Lihat detail
+                </Button>
+            </div>
         </Card>
     )
 }

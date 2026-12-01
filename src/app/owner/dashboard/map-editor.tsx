@@ -65,7 +65,7 @@ function GeomanControls({ onSave }: { onSave: (geojson: PolygonGeoJson | null, a
 
 export default function MapEditor({ onSave }: { onSave: (geojson: PolygonGeoJson | null, area: number) => void }) {
   return (
-    <div className="h-100 w-full rounded-md border overflow-hidden">
+    <div className="h-[min(60svh,500px)] min-h-80 w-full overflow-hidden rounded-lg border">
       <MapContainer
         center={[-3.729425736085605, 102.63329254770554]}
         zoom={13}

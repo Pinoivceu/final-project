@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link";
+import Image from "next/image";
 import { toggleLandStatus } from "./action";
 import {
     DropdownMenu,
@@ -11,9 +12,10 @@ import {
     DropdownMenuGroup
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
+import { ArrowUpRight, MoreHorizontal } from "lucide-react";
 import React from "react";
 import { toast } from "sonner"
+import { StatusBadge } from "@/components/status-badge";
 
 export interface FieldsCardProps {
     id: string
@@ -32,83 +34,89 @@ export default function FieldsCard({
     image,
     isActive,
 }: FieldsCardProps) {
-    const handleToggleStatus = (id: string, currentStatus: boolean) => {
+    const handleToggleStatus = async (id: string, currentStatus: boolean) => {
         const newStatus = !currentStatus;
         const actionWord = newStatus ? "mengaktifkan" : "menonaktifkan";
-        
-        toast.promise(toggleLandStatus(id, newStatus), {
-            loading: `Sedang ${actionWord} lahan...`,
-            success: `Lahan berhasil di${newStatus ? "aktifkan" : "nonaktifkan"}!`,
-            error: `Gagal ${actionWord} lahan`,
-            position: "top-right"
-        });
+
+        const toastId = toast.loading(`Sedang ${actionWord} lahan...`)
+        try {
+            const result = await toggleLandStatus(id, newStatus)
+            if (!result.success) throw new Error(result.error)
+            toast.success(`Lahan berhasil di${newStatus ? "aktifkan" : "nonaktifkan"}.`, {
+                id: toastId,
+                action: {
+                    label: "Urungkan",
+                    onClick: () => handleToggleStatus(id, newStatus),
+                },
+            })
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : `Gagal ${actionWord} lahan.`, {
+                id: toastId,
+            })
+        }
     }
 
     return (
-        <div className={`border bg-card rounded-2xl p-3 flex flex-col gap-3 hover:border-neutral-700 transition-all cursor-pointer group relative ${!isActive ? 'opacity-60 grayscale' : ''}`}>
-            {!isActive && (
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 bg-black/70 text-white px-4 py-2 rounded-lg font-bold">
-                    TIDAK AKTIF
+        <article className="group flex flex-col gap-4 overflow-hidden rounded-xl bg-card p-3 ring-1 ring-border transition-colors hover:ring-primary/35">
+            <div className="flex min-h-10 items-start justify-between gap-2 px-1">
+                <div className="min-w-0">
+                    <Link href={`/owner/dashboard/lands/${id}`} className="line-clamp-1 font-semibold hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {name}
+                    </Link>
+                    <StatusBadge tone={isActive ? "success" : "neutral"} className="mt-1.5 h-5">
+                        {isActive ? "Aktif" : "Tidak aktif"}
+                    </StatusBadge>
                 </div>
-            )}
-            <div className="flex flex-row justify-between">
-                <h2 className=" text-base font-bold ">
-                    {name}
-                </h2>
                 <DropdownMenu>
-                    {/* Gunakan render prop untuk menghindari <button> di dalam <button> */}
                     <DropdownMenuTrigger
                         render={(props) => (
                             <Button
                                 {...props}
-                                variant={"ghost"}
-
-                                className="rounded-4xl px-2 p-0 hover:bg-accent justify-center"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Buka menu ${name}`}
                             >
-                                <MoreHorizontal className="h-4 w-4" />
+                                <MoreHorizontal className="size-4" />
                             </Button>
                         )}
                     />
 
-                    <DropdownMenuContent align="end" className="w-40">
-                        {/* FIX: Bungkus label dengan Group */}
+                    <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
                             <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                         </DropdownMenuGroup>
 
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleToggleStatus(id, isActive)}>
-                            {isActive ? "Nonaktifkan Lahan" : "Aktifkan Lahan"}
+                            {isActive ? "Nonaktifkan lahan" : "Aktifkan lahan"}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <Link href={`/owner/dashboard/lands/${id}`} className="w-full aspect-4/3 overflow-hidden rounded-xl ">
-                <img
+            <Link
+                href={`/owner/dashboard/lands/${id}`}
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+                <Image
                     src={image}
                     alt={name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                    className={`object-cover transition-transform duration-300 ${isActive ? "" : "opacity-70"}`}
                 />
             </Link>
 
-            {/* 3. Footer Data (Mandor & Luas) */}
-            <div className="flex items-center justify-between px-1 mt-1">
-                {/* Mandor Section */}
-                <div className="flex items-center gap-1.5">
-                    <span className="text-sm" role="img" aria-label="foreman">👨‍🌾</span>
-                    <span className="  text-sm">
-                        {foreman}
-                    </span>
+            <div className="flex flex-col gap-3 px-1">
+                <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                    <span className="truncate">{foreman}</span>
+                    <span className="shrink-0 font-medium text-foreground">{area}</span>
                 </div>
-
-                <div className="flex items-center gap-1.5">
-                    <span className="text-sm" role="img" aria-label="area">📐</span>
-                    <span className=" text-sm">
-                        {area}
-                    </span>
-                </div>
+                <Button nativeButton={false} variant="outline" size="sm" className="w-full justify-between" render={<Link href={`/owner/dashboard/lands/${id}`} />}>
+                    Lihat lahan
+                    <ArrowUpRight className="size-4" />
+                </Button>
             </div>
-        </div>
+        </article>
 
     )
 }
