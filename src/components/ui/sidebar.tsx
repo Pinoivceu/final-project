@@ -256,7 +256,8 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const { isMobile, openMobile, state, toggleSidebar } = useSidebar()
+  const expanded = isMobile ? openMobile : state === "expanded"
 
   return (
     <Button
@@ -265,6 +266,16 @@ function SidebarTrigger({
       variant="ghost"
       size="icon-sm"
       className={cn(className)}
+      aria-expanded={expanded}
+      aria-label={
+        isMobile
+          ? expanded
+            ? "Tutup navigasi"
+            : "Buka navigasi"
+          : expanded
+            ? "Ciutkan navigasi"
+            : "Perluas navigasi"
+      }
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()

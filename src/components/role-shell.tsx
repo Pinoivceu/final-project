@@ -128,16 +128,16 @@ function RoleSidebar({
 
   return (
     <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border p-3">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+      <SidebarHeader className="border-b border-sidebar-border p-3 group-data-[collapsible=icon]:p-2">
+        <div className="flex items-center gap-3 overflow-hidden group-data-[collapsible=icon]:justify-center">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground group-data-[collapsible=icon]:hidden">
             <Leaf className="size-4" />
           </div>
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
             <p className="truncate text-sm font-semibold tracking-[-0.01em]">AgriManage</p>
             <p className="truncate text-xs text-muted-foreground">{roleLabel}</p>
           </div>
-          <SidebarTrigger className="shrink-0 text-muted-foreground" aria-label="Ciutkan navigasi" />
+          <SidebarTrigger className="shrink-0 text-muted-foreground" />
         </div>
       </SidebarHeader>
 

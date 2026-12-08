@@ -10,6 +10,8 @@ import { toast } from "sonner"
 import { MapPin, Sprout, Save } from "lucide-react"
 import { createPlant, updatePlant } from "./action"
 import type { PlantRow } from "@/lib/types"
+import { PlantLocationPicker } from "@/components/plant-location-picker"
+import { getCoordinatePairError } from "@/lib/plant-location"
 
 type PlantFormValues = {
     id?: number
@@ -87,30 +89,50 @@ export function AddPlantForm({ landId, onSuccess }: { landId: string; onSuccess?
                 />
 
                 {/* Koordinat */}
+                <PlantLocationPicker
+                    onLocation={(lat, lng) => {
+                        form.setValue("lat", lat, { shouldDirty: true, shouldValidate: true })
+                        form.setValue("lng", lng, { shouldDirty: true, shouldValidate: true })
+                    }}
+                />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Controller
                         name="lat"
                         control={form.control}
-                        render={({ field }) => (
+                        rules={{
+                            validate: (value) =>
+                                getCoordinatePairError(value, form.getValues("lng")) ?? true,
+                        }}
+                        render={({ field, fieldState }) => (
                             <Field>
                                 <FieldLabel htmlFor="lat">Latitude</FieldLabel>
                                 <div className="relative">
                                     <Input {...field} id="lat" type="number" step="any" placeholder="-3.1234" />
                                     <MapPin className="absolute right-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                 </div>
+                                {fieldState.error && (
+                                    <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
+                                )}
                             </Field>
                         )}
                     />
                     <Controller
                         name="lng"
                         control={form.control}
-                        render={({ field }) => (
+                        rules={{
+                            validate: (value) =>
+                                getCoordinatePairError(form.getValues("lat"), value) ?? true,
+                        }}
+                        render={({ field, fieldState }) => (
                             <Field>
                                 <FieldLabel htmlFor="lng">Longitude</FieldLabel>
                                 <div className="relative">
                                     <Input {...field} id="lng" type="number" step="any" placeholder="102.5678" />
                                     <MapPin className="absolute right-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                 </div>
+                                {fieldState.error && (
+                                    <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>
+                                )}
                             </Field>
                         )}
                     />

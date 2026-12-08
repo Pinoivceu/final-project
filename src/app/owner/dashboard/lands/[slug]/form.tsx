@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Sprout, MapPin } from "lucide-react"
 import type { TaskRow } from "@/lib/types"
 import { useFormDialog } from "@/components/form-dialog"
+import { PlantLocationPicker } from "@/components/plant-location-picker"
+import { getCoordinatePairError } from "@/lib/plant-location"
 
 type TaskFormValues = {
   id?: number
@@ -28,7 +30,6 @@ type PlantFormValues = {
   variety: string
   lat: string
   lng: string
-  activeBranches: number
   landId?: string
 }
 
@@ -159,20 +160,18 @@ export function AddPlantForm({ landId }: { landId: string }) {
       lat: "", // Input sementara untuk koordinat
       lng: "", // Input sementara untuk koordinat
       landId: landId,
-      activeBranches: 0, // Default value sesuai schema jika diperlukan
     },
   })
 
   const onSubmit = async (values: PlantFormValues) => {
-    // Transformasi lat & lng menjadi objek locationCoordinate
+    const coordinate =
+      values.lat && values.lng
+        ? { lat: values.lat, lng: values.lng }
+        : undefined
     const payload = {
       variety: values.variety,
       landId: values.landId,
-      activeBranches: values.activeBranches,
-      locationCoordinate: {
-        lat: parseFloat(values.lat),
-        lng: parseFloat(values.lng)
-      }
+      ...(coordinate ? { locationCoordinate: coordinate } : {}),
     }
 
     await toast.promise(createPlant(payload), {
@@ -213,17 +212,30 @@ export function AddPlantForm({ landId }: { landId: string }) {
         />
 
         {/* Koordinat Lokasi */}
+        <PlantLocationPicker
+          onLocation={(lat, lng) => {
+            form.setValue("lat", lat, { shouldDirty: true, shouldValidate: true })
+            form.setValue("lng", lng, { shouldDirty: true, shouldValidate: true })
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Controller
             name="lat"
             control={form.control}
-            render={({ field }) => (
+            rules={{
+              validate: (value) =>
+                getCoordinatePairError(value, form.getValues("lng")) ?? true,
+            }}
+            render={({ field, fieldState }) => (
               <Field>
                 <FieldLabel htmlFor="lat">Latitude</FieldLabel>
                 <div className="relative">
                   <Input {...field} id="lat" type="number" step="any" placeholder="-3.1234" />
                   <MapPin className="absolute right-3 top-2.5 size-4 text-muted-foreground" />
                 </div>
+                {fieldState.error && (
+                  <p className="text-xs text-destructive">{fieldState.error.message}</p>
+                )}
               </Field>
             )}
           />
@@ -231,13 +243,20 @@ export function AddPlantForm({ landId }: { landId: string }) {
           <Controller
             name="lng"
             control={form.control}
-            render={({ field }) => (
+            rules={{
+              validate: (value) =>
+                getCoordinatePairError(form.getValues("lat"), value) ?? true,
+            }}
+            render={({ field, fieldState }) => (
               <Field>
                 <FieldLabel htmlFor="lng">Longitude</FieldLabel>
                 <div className="relative">
                   <Input {...field} id="lng" type="number" step="any" placeholder="102.5678" />
                   <MapPin className="absolute right-3 top-2.5 size-4 text-muted-foreground" />
                 </div>
+                {fieldState.error && (
+                  <p className="text-xs text-destructive">{fieldState.error.message}</p>
+                )}
               </Field>
             )}
           />
