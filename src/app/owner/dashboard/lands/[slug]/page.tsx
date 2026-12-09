@@ -18,6 +18,8 @@ import { notFound } from "next/navigation"
 import SummaryCard from "@/components/summaryCard"
 import { PageContainer, PageHeader, SectionHeader } from "@/components/page"
 import { FormDialog } from "@/components/form-dialog"
+import { DeleteLandDialog } from "@/app/owner/maps/delete-land-dialog"
+import { LandSwitcher } from "./land-switcher"
 
 export default async function Lands({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -35,6 +37,9 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
       treatmentLogs: {
         orderBy: { executionDate: 'desc' },
         include: {
+          _count: {
+            select: { documentations: true },
+          },
           mandor: {
             select: {
               id: true,
@@ -43,10 +48,26 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
             }
           }
         }
+      },
+      _count: {
+        select: {
+          plants: true,
+          tasks: true,
+          harvests: true,
+          treatmentLogs: true,
+        }
       }
     }
   })
   if (!land) notFound()
+
+  const lands = await prisma.land.findMany({
+    where: {
+      OR: [{ isActive: true }, { id: land.id }],
+    },
+    orderBy: { landName: "asc" },
+    select: { id: true, landName: true },
+  })
 
   // Fetch all mandors for the edit form dropdown
   const mandors = await prisma.user.findMany({
@@ -81,7 +102,7 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
   return (
     <PageContainer>
       <PageHeader
-        title={land.landName}
+        title={<LandSwitcher lands={lands} currentLandId={land.id} />}
         description={`Alamat: ${land.locationAddress || "belum diisi"}. Mandor: ${land.mandor?.fullName ?? "belum ditentukan"}.`}
         breadcrumbs={[
           { label: "Ringkasan", href: "/owner/dashboard" },
@@ -89,25 +110,43 @@ export default async function Lands({ params }: { params: Promise<{ slug: string
         ]}
         icon={MapPin}
         actions={
-          <FormDialog
-            triggerLabel="Edit lahan"
-            title="Edit lahan"
-            description="Perbarui informasi utama dan foto sampul lahan."
-            icon={<Pencil className="size-4" />}
-            className="sm:max-w-lg"
-          >
-            <EditLandForm
+          <>
+            <FormDialog
+              triggerLabel="Edit lahan"
+              title="Edit lahan"
+              description="Perbarui informasi utama dan foto sampul lahan."
+              icon={<Pencil className="size-4" />}
+              className="sm:max-w-lg"
+            >
+              <EditLandForm
+                land={{
+                  id: land.id,
+                  landName: land.landName,
+                  areaSize: land.areaSize,
+                  locationAddress: land.locationAddress,
+                  mandorId: land.mandorId,
+                  image: land.image,
+                }}
+                mandors={mandors}
+              />
+            </FormDialog>
+            <DeleteLandDialog
               land={{
                 id: land.id,
-                landName: land.landName,
-                areaSize: land.areaSize,
-                locationAddress: land.locationAddress,
-                mandorId: land.mandorId,
-                image: land.image,
+                name: land.landName,
+                totalPlantCount: land._count.plants,
+                harvestCount: land._count.harvests,
+                taskCount: land._count.tasks,
+                treatmentLogCount: land._count.treatmentLogs,
+                documentationCount: land.treatmentLogs.reduce(
+                  (total, treatmentLog) =>
+                    total + treatmentLog._count.documentations,
+                  0
+                ),
               }}
-              mandors={mandors}
+              redirectTo="/owner/dashboard"
             />
-          </FormDialog>
+          </>
         }
       />
 

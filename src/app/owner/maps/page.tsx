@@ -2,13 +2,24 @@ import prisma from "@/lib/prisma"
 import GlobalMapWrapper, { GlobalMapLand } from "./global-map-wrapper"
 import { Map as MapIcon } from "lucide-react"
 import { PageContainer, PageHeader } from "@/components/page"
+import { parseLandCoordinates } from "@/lib/land-coordinates"
+import { buildDensityGrid } from "@/lib/plant-density"
+
+function getPlantCoordinate(value: unknown): [number, number] | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null
+  const coordinate = value as { lat?: unknown; lng?: unknown }
+  if (typeof coordinate.lat !== "number" || typeof coordinate.lng !== "number") {
+    return null
+  }
+  return [coordinate.lat, coordinate.lng]
+}
 
 export default async function MapsPage() {
   const today = new Date();
   const currentYear = today.getFullYear();
   // Use the last fully completed year if the current year is not over (not December)
   const targetYear = today.getMonth() === 11 ? currentYear : currentYear - 1;
-  const [lands, activePlantCounts, harvestTotals] = await Promise.all([
+  const [lands, activePlants, harvestTotals] = await Promise.all([
     prisma.land.findMany({
       where: { isActive: true },
       orderBy: { landName: "asc" },
@@ -38,10 +49,12 @@ export default async function MapsPage() {
         },
       },
     }),
-    prisma.plant.groupBy({
-      by: ["landId"],
+    prisma.plant.findMany({
       where: { status: "active" },
-      _count: { _all: true },
+      select: {
+        landId: true,
+        locationCoordinate: true,
+      },
     }),
     prisma.harvest.groupBy({
       by: ["landId"],
@@ -54,16 +67,29 @@ export default async function MapsPage() {
       _sum: { totalWeight: true },
     }),
   ])
-  const activePlantsByLand = new Map(
-    activePlantCounts.map((item) => [item.landId, item._count._all])
-  )
+  const activePlantsByLand = new Map<
+    string,
+    { count: number; coordinates: [number, number][] }
+  >()
+  for (const plant of activePlants) {
+    const entry = activePlantsByLand.get(plant.landId) ?? {
+      count: 0,
+      coordinates: [],
+    }
+    entry.count += 1
+    const coordinate = getPlantCoordinate(plant.locationCoordinate)
+    if (coordinate) entry.coordinates.push(coordinate)
+    activePlantsByLand.set(plant.landId, entry)
+  }
   const harvestByLand = new Map(
     harvestTotals.map((item) => [item.landId, item._sum.totalWeight ?? 0])
   )
 
   // Calculate metrics for each land
   const mapData: GlobalMapLand[] = lands.map(land => {
-    const activePlantCount = activePlantsByLand.get(land.id) ?? 0;
+    const activePlantData = activePlantsByLand.get(land.id)
+    const activePlantCount = activePlantData?.count ?? 0;
+    const polygonCoordinates = parseLandCoordinates(land.coordinates)
     
     // Density: Trees per Hectare
     const areaInHa = land.areaSize / 10000;
@@ -80,7 +106,11 @@ export default async function MapsPage() {
       name: land.landName,
       image: land.image,
       mandorName: land.mandor.fullName,
-      coordinates: land.coordinates,
+      polygonCoordinates,
+      densityCells: buildDensityGrid(
+        polygonCoordinates,
+        activePlantData?.coordinates ?? []
+      ),
       areaSize: land.areaSize,
       plantCount: activePlantCount,
       totalPlantCount: land._count.plants,

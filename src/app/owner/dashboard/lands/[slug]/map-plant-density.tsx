@@ -16,18 +16,13 @@ import "leaflet/dist/leaflet.css"
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css"
 import { useEffect, useMemo } from "react"
 import type { PlantRow } from "@/lib/types"
+import { parseLandCoordinates } from "@/lib/land-coordinates"
 import {
+  DENSITY_STYLES,
   buildDensityGrid,
   getDensityLevel,
   getDensityScale,
 } from "@/lib/plant-density"
-
-const DENSITY_STYLES = [
-  { label: "Kosong", color: "#ef4444", fillOpacity: 0.3 },
-  { label: "Jarang", color: "#f59e0b", fillOpacity: 0.36 },
-  { label: "Sedang", color: "#84cc16", fillOpacity: 0.4 },
-  { label: "Padat", color: "#059669", fillOpacity: 0.46 },
-] as const
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -48,72 +43,10 @@ export default function MapDensity({ plants, land }: {
   plants: PlantRow[]
   land: { coordinates: unknown } | null
 }) {
-  // Parsing land coordinates
-  const polygonCoords = useMemo(() => {
-    const result: [number, number][] = []
-    if (land?.coordinates) {
-      try {
-        const data: unknown = land.coordinates
-
-        // Handle GeoJSON Feature format
-        if (
-          isRecord(data) &&
-          data.type === "Feature" &&
-          isRecord(data.geometry) &&
-          data.geometry.type === "Polygon" &&
-          Array.isArray(data.geometry.coordinates)
-        ) {
-          // The first array represents the exterior ring
-          const ring = data.geometry.coordinates[0]
-          if (Array.isArray(ring)) {
-            for (const coord of ring) {
-              if (Array.isArray(coord) && coord.length >= 2) {
-                const lng = coord[0]
-                const lat = coord[1]
-                if (typeof lat === "number" && typeof lng === "number") {
-                  result.push([lat, lng])
-                }
-              }
-            }
-          }
-        }
-        // Handle direct GeoJSON Polygon format
-        else if (
-          isRecord(data) &&
-          data.type === "Polygon" &&
-          Array.isArray(data.coordinates)
-        ) {
-          const ring = data.coordinates[0]
-          if (Array.isArray(ring)) {
-            for (const coord of ring) {
-              if (Array.isArray(coord) && coord.length >= 2) {
-                const lng = coord[0]
-                const lat = coord[1]
-                if (typeof lat === "number" && typeof lng === "number") {
-                  result.push([lat, lng])
-                }
-              }
-            }
-          }
-        }
-        // Handle array of {lat, lng} format
-        else if (Array.isArray(data)) {
-          for (const c of data) {
-            if (
-              isRecord(c) &&
-              typeof c.lat === "number" &&
-              typeof c.lng === "number"
-            ) {
-              result.push([c.lat, c.lng])
-            }
-          }
-        }
-      } catch (e) {
-        console.error("Failed to parse land coordinates", e)
-      }
-    }
-    return result
-  }, [land])
+  const polygonCoords = useMemo(
+    () => parseLandCoordinates(land?.coordinates),
+    [land]
+  )
 
   const plantCoords = useMemo(
     () =>

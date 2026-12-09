@@ -11,6 +11,13 @@ export type DensityScale = {
   mediumMax: number
 }
 
+export const DENSITY_STYLES = [
+  { label: "Kosong", color: "#ef4444", fillOpacity: 0.3 },
+  { label: "Jarang", color: "#f59e0b", fillOpacity: 0.36 },
+  { label: "Sedang", color: "#84cc16", fillOpacity: 0.4 },
+  { label: "Padat", color: "#059669", fillOpacity: 0.46 },
+] as const
+
 export function isPointInPolygon(point: Coordinate, polygon: Coordinate[]) {
   if (polygon.length < 3) return false
 

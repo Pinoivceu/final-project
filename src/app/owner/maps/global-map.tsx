@@ -2,10 +2,11 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 import {
   MapContainer,
   Polygon,
+  Rectangle,
   TileLayer,
   Tooltip,
   useMap,
@@ -26,77 +27,15 @@ import {
 import { EmptyState } from "@/components/empty-state"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatAreaDisplay } from "@/lib/definitions"
+import {
+  DENSITY_STYLES,
+  getDensityLevel,
+  getDensityScale,
+  type DensityScale,
+} from "@/lib/plant-density"
 import { cn } from "@/lib/utils"
 
-import { DeleteLandDialog } from "./delete-land-dialog"
 import { GlobalMapLand } from "./global-map-wrapper"
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-const parseCoordinates = (land: GlobalMapLand): [number, number][] => {
-  const coordinates = land.coordinates;
-
-  if (
-    isRecord(coordinates) &&
-    isRecord(coordinates.geometry) &&
-    Array.isArray(coordinates.geometry.coordinates) &&
-    Array.isArray(coordinates.geometry.coordinates[0])
-  ) {
-    return coordinates.geometry.coordinates[0].flatMap((point) => {
-      if (
-        Array.isArray(point) &&
-        typeof point[0] === "number" &&
-        typeof point[1] === "number"
-      ) {
-        return [[point[1], point[0]]]
-      }
-      return []
-    })
-  }
-
-  if (
-    isRecord(coordinates) &&
-    coordinates.type === "Polygon" &&
-    Array.isArray(coordinates.coordinates) &&
-    Array.isArray(coordinates.coordinates[0])
-  ) {
-    return coordinates.coordinates[0].flatMap((point) => {
-      if (
-        Array.isArray(point) &&
-        typeof point[0] === "number" &&
-        typeof point[1] === "number"
-      ) {
-        return [[point[1], point[0]]]
-      }
-      return []
-    })
-  }
-
-  if (Array.isArray(coordinates)) {
-    const points = coordinates.flatMap((point) => {
-      if (
-        isRecord(point) &&
-        typeof point.lat === "number" &&
-        typeof point.lng === "number"
-      ) {
-        return [[point.lat, point.lng]]
-      }
-      if (
-        Array.isArray(point) &&
-        typeof point[0] === "number" &&
-        typeof point[1] === "number"
-      ) {
-        return [[point[1], point[0]]]
-      }
-      return []
-    })
-    return points as [number, number][]
-  }
-
-  return []
-};
 
 // Component to auto-fit map bounds to a specific land or all lands
 function ZoomController({ lands, selectedLandId }: { lands: GlobalMapLand[], selectedLandId: string }) {
@@ -107,7 +46,7 @@ function ZoomController({ lands, selectedLandId }: { lands: GlobalMapLand[], sel
     if (selectedLandId === 'all') {
       const allCoords: [number, number][] = [];
       lands.forEach(land => {
-        allCoords.push(...parseCoordinates(land));
+        allCoords.push(...land.polygonCoordinates);
       });
       if (allCoords.length > 0) {
         map.fitBounds(L.latLngBounds(allCoords), { padding: [50, 50] });
@@ -115,7 +54,7 @@ function ZoomController({ lands, selectedLandId }: { lands: GlobalMapLand[], sel
     } else {
       const land = lands.find(l => l.id === selectedLandId);
       if (land) {
-        const coords = parseCoordinates(land);
+        const coords = land.polygonCoordinates;
         if (coords.length > 0) {
           map.fitBounds(L.latLngBounds(coords), { padding: [20, 20], maxZoom: 18 });
         }
@@ -140,12 +79,12 @@ const LAYERS: Array<{
 function LayerControls({
   layerMode,
   onLayerChange,
-  maxDensity,
+  densityScale,
   maxProductivity,
 }: {
   layerMode: LayerMode
   onLayerChange: (mode: LayerMode) => void
-  maxDensity: number
+  densityScale: DensityScale
   maxProductivity: number
 }) {
   return (
@@ -179,36 +118,48 @@ function LayerControls({
         })}
       </div>
 
-      {layerMode !== "default" && (
+      {layerMode === "density" && (
         <div className="mt-3 rounded-lg border bg-muted/30 p-3">
           <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-            <span className="font-medium">
-              {layerMode === "density"
-                ? "Kepadatan pohon"
-                : "Produktivitas panen"}
-            </span>
-            <span className="text-muted-foreground">
-              {layerMode === "density" ? "pohon/ha" : "kg/pohon"}
-            </span>
+            <span className="font-medium">Kepadatan per sel</span>
+            <span className="text-muted-foreground">jumlah tanaman</span>
           </div>
-          <div
-            className={cn(
-              "h-2 rounded-full",
-              layerMode === "density"
-                ? "bg-gradient-to-r from-[hsl(151_38%_72%)] to-[hsl(151_38%_40%)]"
-                : "bg-gradient-to-r from-[hsl(35_62%_74%)] to-[hsl(35_62%_40%)]"
-            )}
-          />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+            {DENSITY_STYLES.map((style, level) => (
+              <div key={style.label} className="flex items-center gap-2">
+                <span
+                  className="size-2.5 rounded-sm ring-1 ring-border"
+                  style={{ backgroundColor: style.color }}
+                />
+                <span>{style.label}</span>
+                <span className="text-muted-foreground">
+                  {level === 0
+                    ? "0"
+                    : level === 1
+                      ? `1-${densityScale.sparseMax}`
+                      : level === 2
+                        ? `${densityScale.sparseMax + 1}-${densityScale.mediumMax}`
+                        : `${densityScale.mediumMax + 1}+`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {layerMode === "productivity" && (
+        <div className="mt-3 rounded-lg border bg-muted/30 p-3">
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+            <span className="font-medium">Produktivitas panen</span>
+            <span className="text-muted-foreground">kg/pohon</span>
+          </div>
+          <div className="h-2 rounded-full bg-gradient-to-r from-[hsl(35_62%_74%)] to-[hsl(35_62%_40%)]" />
           <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
             <span>0</span>
             <span>
-              {layerMode === "density"
-                ? maxDensity.toLocaleString("id-ID", {
-                    maximumFractionDigits: 1,
-                  })
-                : maxProductivity.toLocaleString("id-ID", {
-                    maximumFractionDigits: 2,
-                  })}
+              {maxProductivity.toLocaleString("id-ID", {
+                maximumFractionDigits: 2,
+              })}
             </span>
           </div>
         </div>
@@ -220,11 +171,9 @@ function LayerControls({
 function LandDetail({
   land,
   hasCoordinates,
-  onDeleted,
 }: {
   land: GlobalMapLand
   hasCoordinates: boolean
-  onDeleted: () => void
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -307,15 +256,17 @@ function LandDetail({
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div>
         <Link
           href={`/owner/dashboard/lands/${land.id}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "w-full"
+          )}
         >
           Lihat detail
           <ArrowUpRight className="size-4" />
         </Link>
-        <DeleteLandDialog land={land} onDeleted={onDeleted} />
       </div>
     </section>
   )
@@ -402,12 +353,12 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
   const [layerMode, setLayerMode] = useState<LayerMode>("default")
   const [selectedLandId, setSelectedLandId] = useState("all")
 
-  const maxDensity = useMemo(
-    () => Math.max(...lands.map((land) => land.density), 1),
-    [lands]
-  )
   const maxProductivity = useMemo(
     () => Math.max(...lands.map((land) => land.productivity), 1),
+    [lands]
+  )
+  const allDensityScale = useMemo(
+    () => getDensityScale(lands.flatMap((land) => land.densityCells)),
     [lands]
   )
   const effectiveSelectedLandId =
@@ -417,13 +368,11 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
       : "all"
   const selectedLand =
     lands.find((land) => land.id === effectiveSelectedLandId) ?? null
+  const densityScale = selectedLand
+    ? getDensityScale(selectedLand.densityCells)
+    : allDensityScale
 
   function getPolygonColor(land: GlobalMapLand) {
-    if (layerMode === "density") {
-      const ratio = land.density / maxDensity
-      return `hsl(151 38% ${72 - ratio * 32}%)`
-    }
-
     if (layerMode === "productivity") {
       const ratio = land.productivity / maxProductivity
       return `hsl(35 62% ${74 - ratio * 34}%)`
@@ -448,34 +397,74 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
           <ZoomController lands={lands} selectedLandId={effectiveSelectedLandId} />
 
           {lands.map((land) => {
-            const coords = parseCoordinates(land)
+            const coords = land.polygonCoordinates
             if (coords.length === 0) return null
             const selected = effectiveSelectedLandId === land.id
+            const landDensityScale = getDensityScale(land.densityCells)
 
             return (
-              <Polygon
-                key={land.id}
-                positions={coords}
-                eventHandlers={{
-                  click: () => setSelectedLandId(land.id),
-                }}
-                pathOptions={{
-                  color: "#ffffff",
-                  fillColor: getPolygonColor(land),
-                  fillOpacity:
-                    layerMode === "default"
-                      ? selected
-                        ? 0.45
-                        : 0.28
-                      : selected
-                        ? 0.78
-                        : 0.6,
-                  opacity: selected ? 1 : 0.72,
-                  weight: selected ? 3.5 : 1.5,
-                }}
-              >
-                <Tooltip sticky>{land.name}</Tooltip>
-              </Polygon>
+              <Fragment key={land.id}>
+                {layerMode === "density" &&
+                  land.densityCells.map((cell) => {
+                    const level = getDensityLevel(cell.count, landDensityScale)
+                    const style = DENSITY_STYLES[level]
+
+                    return (
+                      <Rectangle
+                        key={`${land.id}-${cell.key}`}
+                        bounds={cell.bounds}
+                        eventHandlers={{
+                          click: () => setSelectedLandId(land.id),
+                        }}
+                        pathOptions={{
+                          color: "#ffffff",
+                          fillColor: style.color,
+                          fillOpacity: style.fillOpacity,
+                          opacity: 0.45,
+                          weight: 0.7,
+                        }}
+                      >
+                        <Tooltip sticky opacity={0.95}>
+                          <span className="font-medium">{land.name}</span>
+                          <span className="ml-1">
+                            {style.label.toLowerCase()} ·{" "}
+                            {cell.count === 0
+                              ? "tidak ada tanaman"
+                              : `${cell.count} tanaman`}
+                          </span>
+                        </Tooltip>
+                      </Rectangle>
+                    )
+                  })}
+
+                <Polygon
+                  positions={coords}
+                  eventHandlers={{
+                    click: () => setSelectedLandId(land.id),
+                  }}
+                  pathOptions={{
+                    color: "#ffffff",
+                    fillColor:
+                      layerMode === "density"
+                        ? "#ffffff"
+                        : getPolygonColor(land),
+                    fillOpacity:
+                      layerMode === "density"
+                        ? 0.04
+                        : layerMode === "default"
+                          ? selected
+                            ? 0.45
+                            : 0.28
+                          : selected
+                            ? 0.78
+                            : 0.6,
+                    opacity: selected ? 1 : 0.72,
+                    weight: selected ? 3.5 : 1.5,
+                  }}
+                >
+                  <Tooltip sticky>{land.name}</Tooltip>
+                </Polygon>
+              </Fragment>
             )
           })}
         </MapContainer>
@@ -497,7 +486,7 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
           <LayerControls
             layerMode={layerMode}
             onLayerChange={setLayerMode}
-            maxDensity={maxDensity}
+            densityScale={densityScale}
             maxProductivity={maxProductivity}
           />
         </div>
@@ -505,8 +494,7 @@ export default function GlobalMap({ lands }: { lands: GlobalMapLand[] }) {
           {selectedLand ? (
             <LandDetail
               land={selectedLand}
-              hasCoordinates={parseCoordinates(selectedLand).length > 0}
-              onDeleted={() => setSelectedLandId("all")}
+              hasCoordinates={selectedLand.polygonCoordinates.length > 0}
             />
           ) : lands.length > 0 ? (
             <div className="rounded-lg bg-muted/40 p-3 text-sm leading-5 text-muted-foreground">

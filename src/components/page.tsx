@@ -39,7 +39,7 @@ export function PageHeader({
   actions,
   breadcrumbs,
 }: {
-  title: string
+  title: ReactNode
   description?: string
   icon?: IconComponent
   actions?: ReactNode

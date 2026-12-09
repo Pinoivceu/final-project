@@ -1,12 +1,14 @@
 "use client"
 import dynamic from 'next/dynamic';
+import type { DensityCell } from "@/lib/plant-density";
 
 export interface GlobalMapLand {
   id: string;
   name: string;
   image: string | null;
   mandorName: string;
-  coordinates: unknown;
+  polygonCoordinates: [number, number][];
+  densityCells: DensityCell[];
   areaSize: number;
   plantCount: number;
   totalPlantCount: number;

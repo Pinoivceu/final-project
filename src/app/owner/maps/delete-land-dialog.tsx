@@ -21,14 +21,23 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 import { deleteLand } from "./action"
-import type { GlobalMapLand } from "./global-map-wrapper"
+
+export type DeleteLandTarget = {
+  id: string
+  name: string
+  totalPlantCount: number
+  harvestCount: number
+  taskCount: number
+  treatmentLogCount: number
+  documentationCount: number
+}
 
 export function DeleteLandDialog({
   land,
-  onDeleted,
+  redirectTo = "/owner/dashboard",
 }: {
-  land: GlobalMapLand
-  onDeleted: () => void
+  land: DeleteLandTarget
+  redirectTo?: string
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -73,7 +82,7 @@ export function DeleteLandDialog({
       toast.success(`Lahan ${land.name} berhasil dihapus permanen.`)
       setOpen(false)
       resetDialog()
-      onDeleted()
+      router.replace(redirectTo)
       router.refresh()
     } catch (error) {
       toast.error(
@@ -89,7 +98,7 @@ export function DeleteLandDialog({
         type="button"
         variant="outline"
         size="sm"
-        className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={() => setOpen(true)}
       >
         <Trash2 className="size-4" />
