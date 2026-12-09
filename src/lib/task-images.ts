@@ -30,3 +30,14 @@ export function normalizeTaskImages(value: unknown): string | null {
 
   return value.startsWith("[") ? JSON.stringify(normalized) : normalized[0]
 }
+
+export function getTaskImageUrls(value: unknown): string[] {
+  const normalized = normalizeTaskImages(value)
+  if (!normalized) return []
+  if (!normalized.startsWith("[")) return [normalized]
+
+  const parsed: unknown = JSON.parse(normalized)
+  return Array.isArray(parsed)
+    ? parsed.filter((url): url is string => typeof url === "string")
+    : []
+}

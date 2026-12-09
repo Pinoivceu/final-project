@@ -63,6 +63,12 @@ export const landUpdateSchema = z.object({
   image: optionalTextSchema(2_000_000),
 })
 
+export const landDeleteSchema = z.object({
+  landId: idSchema,
+  confirmationName: z.string().min(1).max(120),
+  acknowledged: z.literal(true),
+})
+
 export const plantCreateSchema = z.object({
   variety: textSchema(80),
   landId: idSchema,

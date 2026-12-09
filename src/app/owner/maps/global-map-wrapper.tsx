@@ -4,12 +4,19 @@ import dynamic from 'next/dynamic';
 export interface GlobalMapLand {
   id: string;
   name: string;
+  image: string | null;
+  mandorName: string;
   coordinates: unknown;
   areaSize: number;
   plantCount: number;
+  totalPlantCount: number;
   density: number; 
   totalProduction: number;
-  productivity: number; 
+  productivity: number;
+  taskCount: number;
+  harvestCount: number;
+  treatmentLogCount: number;
+  documentationCount: number;
 }
 
 const GlobalMap = dynamic(() => import('./global-map'), {
@@ -19,7 +26,7 @@ const GlobalMap = dynamic(() => import('./global-map'), {
 
 export default function GlobalMapWrapper({ lands }: { lands: GlobalMapLand[] }) {
   return (
-    <div className="relative h-[min(70svh,720px)] min-h-[440px] w-full overflow-hidden rounded-xl bg-card ring-1 ring-border">
+    <div className="relative min-h-[520px] w-full overflow-hidden rounded-xl bg-card ring-1 ring-border lg:h-[min(76svh,760px)]">
       <GlobalMap lands={lands} />
     </div>
   );
